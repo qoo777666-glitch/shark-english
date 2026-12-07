@@ -145,7 +145,7 @@ function speak(text,slow,done){
   try{speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(text.replace(/___/g,'blank'));u.lang='en-US';if(voice)u.voice=voice;u.rate=slow?0.55:0.8;
     if(done)u.onend=done;speechSynthesis.speak(u)}catch(e){if(done)done()}
 }
-function beep(good){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();(good?[660,880]:[300,220]).forEach(function(f,i){var o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.type='triangle';g.gain.value=.12;o.connect(g);g.connect(ac.destination);o.start(ac.currentTime+i*.12);o.stop(ac.currentTime+i*.12+.11)})}catch(e){}}
+function beep(good){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.resume)ac.resume();(good?[660,880]:[300,220]).forEach(function(f,i){var o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.type='triangle';g.gain.value=.12;o.connect(g);g.connect(ac.destination);o.start(ac.currentTime+i*.12);o.stop(ac.currentTime+i*.12+.11)})}catch(e){}}
 function shout(t){var sh=$('shout');sh.textContent=t;sh.className='shout on';setTimeout(function(){sh.className='shout'},1300)}
 function showScore(){$('score').textContent=(score<10?'0':'')+score}
 function steps(n){var h='<div class="step">';for(var i=1;i<=3;i++)h+='<span class="'+(i<=n?'on':'')+'"></span>';return h+'</div>'}
@@ -182,7 +182,7 @@ function step2(){
 }
 /* 第 3 步：跟著念 5 遍（念得好就加分，念不好就陪他再念） */
 function step3(){
-  var q=day[cur],t=full(q),n=0,marks=[],msg='',talking=false,hearing=false,talkId=0;
+  var q=day[cur],t=full(q),n=0,marks=[],msg='',talking=false,hearing=false,talkId=0,fails=0;
   /* 遊戲在說話或正在聽的時候，麥克風按鈕先鎖住，避免兩個聲音互相搶 */
   function setMic(){var b=$('say');if(!b||micOff)return;b.disabled=talking||hearing;
     if(talking)b.textContent='🔊 先聽我念…';else if(!hearing)b.textContent='🎤 換我念'}
@@ -234,17 +234,29 @@ function step3(){
   }
   function listen(){
     if(talking||hearing)return;
-    var r,heard=null;try{r=new Rec()}catch(e){micOff=true;draw();return}
-    r.lang='en-US';r.interimResults=false;r.maxAlternatives=3;
+    var r,heard='',best=-1,quiet=null;try{r=new Rec()}catch(e){micOff=true;draw();return}
+    r.lang='en-US';r.continuous=false;r.interimResults=true;r.maxAlternatives=3;
     hearing=true;$('say').textContent='👂 我在聽…';$('say').disabled=true;
-    r.onresult=function(e){var best=0,h0='';for(var i=0;i<e.results[0].length;i++){var h=e.results[0][i].transcript;var m=match(t,h);if(m>=best){best=m;h0=h}}heard=h0;try{r.stop()}catch(x){}setTimeout(function(){r.onend()},1500)};
-    r.onerror=function(e){if(e.error==='not-allowed'||e.error==='service-not-allowed'||e.error==='audio-capture'){hearing=false;micOff=true;draw()}};
+    function fin(){try{r.stop()}catch(x){}setTimeout(function(){r.onend()},1500)}
+    /* iPad 常常只給「念到一半」的結果，所以每次聽到都先記下來，停 1.5 秒沒新聲音就收工 */
+    r.onresult=function(e){
+      var all='';for(var k=0;k<e.results.length;k++)all+=' '+e.results[k][0].transcript;
+      var cands=[all.trim()],last=e.results[e.results.length-1];
+      for(var a=0;a<last.length;a++)cands.push(last[a].transcript);
+      cands.forEach(function(h){h=(h||'').trim();if(!h)return;var m=match(t,h);if(m>best){best=m;heard=h}});
+      clearTimeout(quiet);
+      if(last.isFinal||best>=0.6)fin();else quiet=setTimeout(fin,1500)};
+    r.onerror=function(e){if(e.error==='not-allowed'||e.error==='service-not-allowed'){hearing=false;micOff=true;draw()}};
     /* 等麥克風完全關掉，才換遊戲說話 */
-    r.onend=function(){if(!hearing)return;hearing=false;
-      if(heard!==null)judge(heard);
-      else{setMic();var b=$('say');if(b&&!micOff)b.textContent='🎤 沒聽到，再念一次'}};
-    try{speechSynthesis.cancel();r.start()}catch(e){hearing=false;micOff=true;draw();return}
-    setTimeout(function(){if(hearing&&heard===null){try{r.abort()}catch(x){}setTimeout(function(){r.onend()},800)}},12000);
+    r.onend=function(){if(!hearing)return;hearing=false;clearTimeout(quiet);
+      if(heard)judge(heard);
+      else{fails++;msg='🎤 沒聽到聲音耶！靠近 iPad、大聲一點，按下按鈕馬上念';draw()}};
+    /* 先把喇叭和遊戲音效停下來，讓麥克風可以好好聽 */
+    try{speechSynthesis.cancel()}catch(e){}try{if(ac&&ac.suspend)ac.suspend()}catch(e){}
+    setTimeout(function(){
+      try{r.start()}catch(e){hearing=false;micOff=true;draw();return}
+      setTimeout(function(){if(hearing){try{r.stop()}catch(x){}setTimeout(function(){r.onend()},800)}},10000);
+    },300);
   }
   function done(){
     var good=marks.filter(Boolean).length;
