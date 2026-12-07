@@ -205,14 +205,13 @@ function step3(){
       '<div class="dots">'+d+'</div><div class="cnt">第 '+Math.min(n+1,5)+' 遍</div>'+
       (micOff?'<p style="margin:4px 0 6px;font-size:16px">① 點下面的框框　② 按鍵盤上的 🎤　③ 念出這句英文</p><input id="dict" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="點這裡，再按鍵盤的 🎤 念" style="width:100%;min-height:60px;font-size:20px;border-radius:14px;border:3px solid var(--ok);padding:8px 14px;background:var(--card);color:var(--ink)">':'')+
       '<div class="hint on" id="heard" style="'+(msg?'':'display:none')+'">'+msg+'</div>'+
-      (micOff?'<button class="mic" id="say">✔️ 念好了</button><button class="tool" id="adult" style="margin-top:10px;min-height:44px;font-size:15px">大人聽過了，念得很好</button>'
+      (micOff?'<button class="mic" id="say">✔️ 念好了</button>'
              :'<button class="mic" id="say">🎤 換我念</button>');
     bindTools(t);
     if(micOff){
       var inp=$('dict');
       inp.oninput=function(){if(match(t,inp.value)>=0.6){inp.blur();judge(inp.value)}};
       $('say').onclick=function(){judge(inp.value)};
-      $('adult').onclick=function(){judge(t)};
     }else $('say').onclick=listen;
     $('again').onclick=function(){if(!hearing)say(t)};$('slow').onclick=function(){if(!hearing)say(t,true)};
     setMic();
