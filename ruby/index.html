@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ruby's English Club</title>
+<meta name="claude:search" content="A voice-driven personal English tutor game. The tutor chats about daily life, turns answers into natural English sentences, drills each new word ten times by saying and spelling it aloud, and gives closed-book spoken spelling tests. Words graduate after passing three days in a row. Ruby red flashcard style with a home dashboard and progress table.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: warm, encouraging tutor; few words, big type, never busy.
+   IDEA: a ruby-red flashcard club — the card in your hand is the whole screen.
+   PICTURE: a faceted ruby that grows with your graduated vocabulary; the flashcard itself while drilling.
+   COLOUR and TYPE: ruby #a3123a dominant, warm paper, gold accent; Nunito for English, Noto Sans TC for Chinese.
+   LAYOUT: one column, phone first; header band, stat tiles, plan, big start button, table. */
+:root{color-scheme:light dark;--ruby:#a3123a;--deep:#6e0b27;--gold:#f2b134;--bg:light-dark(#fff8f5,#170b0f);--card:light-dark(#ffffff,#26131a);--ink:light-dark(#2b1218,#f8e9ec);--mut:light-dark(#7d5c63,#c4a4ab);--line:light-dark(#efd9dd,#43252e);--ok:#1f9d55;--bad:#d6333a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+.en{font-family:Nunito,"Noto Sans TC",sans-serif}
+button{font:inherit;cursor:pointer;border:0;border-radius:14px;min-height:44px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+header{background:linear-gradient(160deg,var(--ruby),var(--deep));color:#fff;padding:28px max(5vw,16px) 30px}
+.hd{max-width:760px;margin:auto;display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:16px;align-items:center}
+h1{font-size:clamp(28px,6vw,40px);line-height:1.1;margin:0;font-weight:900;text-wrap:balance}
+.club{font-size:20px;font-weight:900;margin:4px 0 2px;color:var(--gold)}
+.sub{margin:0;opacity:.9}
+.gem{width:120px;height:120px}
+.vocab{grid-column:1/-1;background:rgba(255,255,255,.12);border-radius:14px;padding:10px 14px;font-weight:700}
+.vocab b{font-size:26px;color:var(--gold)}
+main{max-width:760px;margin:auto;padding:18px max(4vw,14px) 60px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px}
+.tile b{display:block;font-size:28px;line-height:1.1;font-family:Nunito,sans-serif}
+.tile span{font-size:13px;color:var(--mut)}
+.tile.lock b{font-size:18px;padding-top:6px}
+.tile.on{background:#fde8ec;border-color:var(--ruby)}:root[data-theme=dark] .tile.on{background:#4a1323}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .tile.on{background:#4a1323}}
+h2{font-size:20px;margin:26px 0 10px}
+.plan{list-style:none;padding:0;margin:0;display:grid;gap:6px}
+.plan li{display:flex;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 12px}
+.plan i{font-style:normal;width:26px;height:26px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:900;background:var(--line);color:var(--mut)}
+.plan li.done i{background:var(--ok);color:#fff}.plan li.lock{opacity:.55}.plan li.now i{background:var(--gold);color:#2b1218}
+.plan small{margin-left:auto;color:var(--mut);font-size:13px;white-space:nowrap}
+.note{background:#fff4d6;color:#5a3d00;border-radius:12px;padding:10px 12px;margin-top:10px;font-size:15px}
+.seg{display:flex;gap:8px}.seg button{flex:1;background:var(--card);border:2px solid var(--line);color:var(--ink);font-weight:700}
+.seg button[aria-pressed=true]{border-color:var(--ruby);background:var(--ruby);color:#fff}
+.go{display:block;width:100%;margin-top:18px;padding:18px;font-size:21px;font-weight:900;background:var(--ruby);color:#fff;box-shadow:0 6px 0 var(--deep)}
+.go:active{transform:translateY(3px);box-shadow:0 3px 0 var(--deep)}
+.hint{text-align:center;color:var(--mut);font-size:14px;margin:10px 0 0}
+table{width:100%;border-collapse:collapse;background:var(--card);border-radius:14px;overflow:hidden;font-size:15px}
+th,td{padding:8px 8px;border-bottom:1px solid var(--line);text-align:left}th{font-size:13px;color:var(--mut);font-weight:700}
+td.c{text-align:center;font-weight:900;width:44px}.y{color:var(--ok)}.x{color:var(--bad)}.o{color:#b9a7ab}
+.st{font-size:13px;white-space:nowrap;padding:2px 8px;border-radius:99px;background:var(--line)}
+.st.v{background:#fff1c9;color:#6b4b00}.st.g{background:#d8f3e3;color:#11643a}.st.l{background:#fde0e4;color:#8a0f2c}
+.setup{background:var(--card);border:2px solid var(--ruby);border-radius:16px;padding:16px;margin-top:20px}
+.setup label{display:block;margin-top:10px;font-weight:700}.setup input{display:block;width:100%;margin-top:4px;font-size:16px;padding:10px 12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px}
+.empty{color:var(--mut);padding:14px;background:var(--card);border-radius:12px}
+.drv{font-size:14px;color:var(--mut);margin-top:14px}
+/* session */
+#sess{position:fixed;inset:0;background:var(--bg);display:none;flex-direction:column;z-index:5}
+#sess.on{display:flex}
+.top{display:flex;align-items:center;gap:8px;padding:10px 14px;background:var(--ruby);color:#fff}
+.top .stp{font-weight:900;flex:1;font-size:15px;line-height:1.3}
+.top .tm{font-family:Nunito,sans-serif;font-weight:900;font-size:18px;white-space:nowrap}
+.top button{background:rgba(255,255,255,.18);color:#fff;padding:0 12px;font-size:14px}
+.stage{flex:1;overflow:auto;padding:18px max(4vw,14px);display:flex;flex-direction:column;align-items:center}
+.view{width:100%;max-width:640px;display:none}.view.on{display:block}
+.ai{background:var(--card);border:1px solid var(--line);border-radius:18px 18px 18px 4px;padding:14px 16px;font-size:19px;font-weight:700}
+.me{margin:10px 0 0 auto;max-width:90%;background:#fde8ec;color:#3b0d18;border-radius:18px 18px 4px 18px;padding:10px 14px;min-height:20px}
+.me:empty{display:none}
+.notes{margin-top:16px;display:grid;gap:10px}
+.sent{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.sent .e{font-size:19px;font-weight:800}.sent .z{color:var(--mut)}.sent .g{font-size:14px;margin-top:4px;color:var(--ruby)}
+.chip{display:inline-block;margin:6px 6px 0 0;padding:3px 10px;border-radius:99px;background:#fff1c9;color:#5a3d00;font-size:14px}
+.card{background:var(--card);border:3px solid var(--ruby);border-radius:26px;padding:26px 18px;text-align:center;box-shadow:0 10px 0 var(--deep)}
+.word{font-size:clamp(40px,11vw,68px);line-height:1.05;font-weight:900;color:var(--ruby);overflow-wrap:anywhere}
+.ipa{font-size:20px;color:var(--mut);margin-top:6px}
+.zh{font-size:26px;font-weight:900;margin-top:4px}
+.pos{font-size:14px;color:var(--mut)}
+.spell{font-size:clamp(24px,6.5vw,36px);font-weight:900;letter-spacing:.04em;margin:16px 0 4px;line-height:1.35}
+.prog{font-weight:700;margin-top:14px}
+.dots{font-size:26px;letter-spacing:4px;color:var(--ruby);margin-top:4px}
+.xlabel{text-align:center;font-weight:900;color:var(--ruby);letter-spacing:.1em;margin-top:6vh}
+.xq{text-align:center;font-size:clamp(48px,14vw,88px);font-weight:900;margin:5vh 0 2vh;line-height:1.15;overflow-wrap:anywhere}
+.xsub{text-align:center;color:var(--mut)}
+.ear{display:flex;align-items:center;gap:10px;justify-content:center;padding:10px 14px;border-top:1px solid var(--line);background:var(--card)}
+.pulse{width:14px;height:14px;border-radius:50%;background:#bbb;flex:none}
+.ear.listen .pulse{background:var(--ok);animation:p 1.2s infinite}.ear.speak .pulse{background:var(--gold)}.ear.think .pulse{background:var(--ruby)}
+@keyframes p{50%{transform:scale(1.5);opacity:.5}}
+@media(prefers-reduced-motion:reduce){.ear .pulse{animation:none!important}}
+#heard{font-size:14px;color:var(--mut);max-width:60%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tbar{display:none;gap:8px;padding:10px 14px;background:var(--card)}
+.tbar.on{display:flex}.tbar input{flex:1;font-size:16px;padding:10px 12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px}
+.tbar button{background:var(--ruby);color:#fff;padding:0 16px;font-weight:700}
+.ov{position:fixed;inset:0;background:rgba(40,8,18,.72);display:none;place-items:center;z-index:9;padding:20px}
+.ov.on{display:grid}.ov div{background:var(--card);color:var(--ink);border-radius:20px;padding:24px;max-width:360px;text-align:center;font-size:18px;font-weight:700}
+.ov button{margin-top:14px;background:var(--ruby);color:#fff;padding:0 22px;font-weight:900}
+@media(max-width:600px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.hd{grid-template-columns:minmax(0,1fr) 84px}.gem{width:84px;height:84px}table{font-size:14px}td.c{width:30px;padding:8px 2px}.hide-s{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="hd">
+    <div>
+      <h1>傻花的專屬英文家教</h1>
+      <p class="club en">Ruby's English Club</p>
+      <p class="sub">每天進步一點點</p>
+    </div>
+    <svg class="gem" viewBox="0 0 120 120" aria-hidden="true">
+      <defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff6b8b"/><stop offset="1" stop-color="#7a0620"/></linearGradient></defs>
+      <ellipse cx="60" cy="110" rx="36" ry="6" fill="rgba(0,0,0,.25)"/>
+      <polygon points="30,30 90,30 110,52 60,104 10,52" fill="url(#gg)" stroke="#fff" stroke-opacity=".5" stroke-width="2"/>
+      <polygon points="30,30 46,52 10,52" fill="#ff9db1" opacity=".75"/>
+      <polygon points="46,52 74,52 60,104" fill="#c41a45"/>
+      <polygon points="30,30 90,30 74,52 46,52" fill="#ff7d97"/>
+      <polygon points="90,30 110,52 74,52" fill="#e03a60"/>
+      <polygon points="74,52 110,52 60,104" fill="#8f0a2c"/>
+      <path d="M40 36 L52 36" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".8"/>
+    </svg>
+    <div class="vocab">我已經真正學會了 <b id="gradN">0</b> 個英文單字</div>
+  </div>
+</header>
+
+<main id="home">
+  <div class="stats">
+    <div class="tile"><b id="sDay">–</b><span>學習天數</span></div>
+    <div class="tile"><b id="sNew">–</b><span>今日新單字</span></div>
+    <div class="tile"><b id="sL">–</b><span>還不會</span></div>
+    <div class="tile"><b id="sV">–</b><span>已經會，等待驗證</span></div>
+    <div class="tile"><b id="sG">–</b><span>正式畢業</span></div>
+    <div class="tile"><b id="sP">–</b><span>今日進度</span></div>
+    <div class="tile lock" id="tLock"><b id="sLock">–</b><span>十個單字強制停止</span></div>
+    <div class="tile"><b id="sNow">–</b><span>今日學習關卡</span></div>
+  </div>
+
+  <h2>今天的關卡</h2>
+  <ol class="plan" id="plan"></ol>
+  <div class="note" id="lockNote" hidden></div>
+
+  <h2>每日學習時間</h2>
+  <div class="seg" id="mins">
+    <button data-m="10" aria-pressed="false">10 分鐘</button>
+    <button data-m="15" aria-pressed="true">15 分鐘</button>
+    <button data-m="20" aria-pressed="false">20 分鐘</button>
+  </div>
+
+  <div class="setup" id="setup" hidden>
+    <h2 style="margin-top:0">第一次使用：連到你的 Google 雲端</h2>
+    <p>貼上 Google Apps Script 部署後的「網頁應用程式網址」和你自己設的密碼。只要設定一次。</p>
+    <label>網址<input id="cfgUrl" inputmode="url" autocomplete="off" placeholder="https://script.google.com/macros/s/.../exec"></label>
+    <label>密碼<input id="cfgPass" autocomplete="off"></label>
+    <button id="cfgSave" class="go" style="margin-top:12px">儲存並連線</button>
+    <p class="hint" id="cfgMsg"></p>
+  </div>
+  <button class="go" id="go" disabled>載入中…</button>
+  <p class="hint" id="hint">點一下開麥克風，家教就會開始帶你。之後在這頁說「我們來練習英文吧！」也能開始。</p>
+
+  <h2>單字學習進度表</h2>
+  <div id="tbl"></div>
+  <p class="drv" id="drv">Google 雲端：每次下課自動寫進「英文學習」資料夾。</p>
+  <p class="drv"><button id="cfgEdit" style="background:none;color:var(--mut);text-decoration:underline;padding:0;min-height:44px">更改雲端連線設定</button></p>
+</main>
+
+<section id="sess" aria-live="polite">
+  <div class="top"><div class="stp" id="stp">準備中</div><div class="tm" id="tm">15:00</div><button id="bPause">暫停</button><button id="bEnd">下課</button></div>
+  <div class="stage">
+    <div class="view" id="vTalk"><div class="ai" id="aiLine"></div><div class="me" id="meLine"></div><div class="notes" id="notes"></div></div>
+    <div class="view" id="vCard"><div class="card">
+      <div class="word en" id="cW"></div><div class="ipa" id="cI"></div><div class="zh" id="cZ"></div><div class="pos" id="cP"></div>
+      <div class="spell en" id="cS"></div>
+      <div class="prog" id="cN"></div><div class="dots" id="cD"></div>
+    </div><div class="ai" id="aiLine2" style="margin-top:22px"></div><div class="me" id="meLine2"></div></div>
+    <div class="view" id="vExam"><div class="xlabel">閉卷考試</div><div class="xq" id="xQ"></div><div class="xsub" id="xS"></div></div>
+  </div>
+  <form class="tbar" id="tbar"><input id="tin" autocomplete="off" placeholder="按鍵盤上的麥克風講話，講完按送出"><button>送出</button></form>
+  <div class="ear" id="ear"><span class="pulse"></span><span id="earT">準備中</span><span id="heard"></span></div>
+</section>
+
+<div class="ov" id="ovMic"><div><span id="ovT">麥克風停了</span><br><button id="ovB">點一下繼續</button></div></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const dstr=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const T=dstr(new Date());
+const TMR=(()=>{const d=new Date();d.setDate(d.getDate()+1);return dstr(d)})();
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const FOLDER_ID='1wipYpcPITil1PQrx5SKK1LVcGS1ZULoo',SOURCE_DOC='1PJkD_25CbL-Oe8MtIabixaNd3cNVxwQZr6OO_Y66CBU';
+const NB={conv:'每日英文對話筆記本',learn:'正在學習的單字本',grad:'傻花已經會的單字本'};
+const STEPS=['考已經會的單字','複習還不會的單字','念昨天的句子','考昨天的新單字','今天的生活對話','陪背今天的新單字'];
+const TIMEUP={t:1},END={t:2};
+const dict=null;let S=null,Sess=null,HAS_AI=false,CFG=lsGet('ruby-cfg')||{};
+const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+async function api(action,data){const r=await fetch(CFG.url,{method:'POST',body:JSON.stringify(Object.assign({action,pass:CFG.pass},data||{}))});
+  const j=await r.json();if(j.error)throw j;return j}
+const blank=()=>({v:1,settings:{minutes:15},days:[],words:{},dayData:{},lock:{on:false,batch:[],passed:[]},drive:{},log:{}});
+const W=()=>Object.values(S.words);
+const cnt=st=>W().filter(w=>w.status===st).length;
+const log=()=>S.log[T]||(S.log[T]={steps:{},convTurns:0,convDone:false,nextQ:null});
+
+/* ---------- storage (Google Drive through Apps Script) ---------- */
+let saveTimer=null,saving=Promise.resolve();
+function save(){render();lsSet('ruby-state',S);clearTimeout(saveTimer);
+  return new Promise(res=>{saveTimer=setTimeout(()=>{const snap=JSON.parse(JSON.stringify(S));
+    saving=saving.then(()=>api('save',{state:snap})).then(()=>drvOk()).catch(e=>{console.warn('save',e);drv('這次沒存到雲端，手機上有暫存，下次會再存。')}).then(res)},800)})}
+function flush(){clearTimeout(saveTimer);const snap=JSON.parse(JSON.stringify(S));saving=saving.then(()=>api('save',{state:snap})).catch(e=>console.warn(e));return saving}
+function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}
+function lsGet(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}}
+function dayOf(d){return S.dayData[d]||(S.dayData[d]={date:d,sentences:[]})}
+async function getDay(d){return dayOf(d)}
+async function putDay(){return save()}
+function drvOk(){}
+
+/* ---------- ears ---------- */
+const Ear={mode:'none',on:false,buf:'',part:'',last:0,ignore:0,wait:null,speaking:false,lang:'en-US',rec:null};
+function feed(kind,text){
+  if(Ear.speaking||Date.now()<Ear.ignore)return;
+  if(!Ear.wait){if(kind==='final')homeHear(text);return}
+  Ear.last=Date.now();
+  if(kind==='final'){Ear.buf=(Ear.buf+' '+text).trim();Ear.part=''}else Ear.part=text;
+  showHeard((Ear.buf+' '+Ear.part).trim());
+}
+setInterval(()=>{const w=Ear.wait;if(!w)return;const now=Date.now(),txt=(Ear.buf+' '+Ear.part).trim();
+  if(txt&&now-Ear.last>w.gap&&(Ear.buf||now-Ear.last>w.gap+1500))done(txt);
+  else if(!txt&&now-w.t0>w.idle)done('');
+  function done(t){Ear.wait=null;Ear.buf='';Ear.part='';w.res(t)}
+},150);
+function listen(kind){return new Promise(res=>{Ear.buf='';Ear.part='';
+  const gap=kind==='spell'?2300:kind==='talk'?2600:kind==='sent'?2000:1500;
+  Ear.wait={res,gap,t0:Date.now(),idle:kind==='cmd'?1e9:35000};setLang(kind==='talk'?'zh-TW':'en-US');earUI();})}
+function setLang(l){if(Ear.mode!=='web'||Ear.lang===l)return;Ear.lang=l;try{Ear.rec.stop()}catch{}}
+function startEar(){
+  const R=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(R&&!Ear.webFailed){try{const r=new R();Ear.rec=r;Ear.mode='web';r.continuous=true;r.interimResults=true;r.lang=Ear.lang;
+    r.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++){const x=e.results[i];feed(x.isFinal?'final':'partial',x[0].transcript)}};
+    r.onstart=()=>{Ear.webOK=true;Ear.on=true;earUI()};
+    r.onerror=e=>{if(/not-allowed|service-not-allowed|audio-capture/.test(e.error)){if(Ear.webOK){Ear.on=false;Ear.hold=true;micOff('麥克風停了')}else{Ear.webFailed=true;toText()}}};
+    r.onend=()=>{Ear.on=false;if(Ear.mode==='web'&&!Ear.webFailed&&!Ear.hold)recStart()};
+    recStart();return}catch{Ear.webFailed=true}}
+  toText();
+}
+function recStart(){const r=Ear.rec;if(!r)return;r.lang=Ear.lang;try{r.start()}catch(e){}}
+function toText(){Ear.mode='text';Ear.on=true;$('#tbar').classList.add('on');earUI()}
+$('#tbar').addEventListener('submit',e=>{e.preventDefault();const v=$('#tin').value.trim();if(!v)return;$('#tin').value='';
+  if(!Ear.wait){homeHear(v);return}Ear.buf=v;Ear.part='';Ear.last=0;});
+function micOff(msg){if(!Sess)return;$('#ovT').textContent=msg||'麥克風停了';$('#ovMic').classList.add('on')}
+$('#ovB').onclick=()=>{$('#ovMic').classList.remove('on');unlock();Ear.hold=false;if(Ear.rec)recStart();else startEar()};
+function earUI(t){const e=$('#ear');e.className='ear '+(Ear.speaking?'speak':Ear.wait?'listen':'think');
+  $('#earT').textContent=t||(Ear.speaking?'家教說話中…':Ear.wait?(Ear.mode==='text'?'輪到你了（用鍵盤麥克風）':'輪到你了，我在聽'):'想一下…')}
+function showHeard(t){const exam=Sess&&Sess.view==='exam';$('#heard').textContent=exam?'':t;
+  const me=Sess&&Sess.view==='card'?$('#meLine2'):$('#meLine');if(!exam)me.textContent=t}
+
+/* ---------- voice ---------- */
+let voices=[],actx=null;
+function loadVoices(){try{voices=speechSynthesis.getVoices()}catch{}}
+if('speechSynthesis' in window){loadVoices();speechSynthesis.onvoiceschanged=loadVoices}
+function pickVoice(l){const L=l.toLowerCase();let v=voices.filter(x=>x.lang.toLowerCase().replace('_','-')===L);
+  if(!v.length)v=voices.filter(x=>L==='zh-tw'?/^(zh|cmn)/i.test(x.lang):/^en/i.test(x.lang));
+  return v.find(x=>/Google|Samantha|Mei-Jia|Meijia|Natural|Premium|Enhanced/i.test(x.name))||v[0]||null}
+function segs(text){const out=[];let cur='',cl=null;
+  for(const ch of text){const c=/[⺀-鿿豈-﫿　-〿＀-￯]/.test(ch)?'zh':/[A-Za-z]/.test(ch)?'en':null;
+    if(c&&cl&&c!==cl){out.push([cl,cur]);cur=''}if(c)cl=c;cur+=ch}
+  if(cur)out.push([cl||'zh',cur]);return out}
+function unlock(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume()}catch{}
+  try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch{}}
+function ding(){try{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=880;g.gain.setValueAtTime(.15,actx.currentTime);g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+.35);o.connect(g).connect(actx.destination);o.start();o.stop(actx.currentTime+.36)}catch{}}
+async function say(text,o={}){
+  showAI(o.show??text);Ear.speaking=true;earUI();
+  const pauseRec=IOS&&Ear.mode==='web'&&Ear.rec;if(pauseRec){Ear.hold=true;try{Ear.rec.abort()}catch{}}
+  try{if('speechSynthesis' in window){
+    for(const [l,s] of segs(text)){if(!/[A-Za-z一-鿿]/.test(s))continue;
+      const u=new SpeechSynthesisUtterance(s),lang=l==='zh'?'zh-TW':'en-US';u.lang=lang;const v=pickVoice(lang);if(v)u.voice=v;
+      u.rate=o.rate||(l==='en'?.9:1.05);
+      await new Promise(r=>{let fin=false;const f=()=>{if(!fin){fin=true;r()}};u.onend=f;u.onerror=f;speechSynthesis.speak(u);setTimeout(f,2500+s.length*(l==='zh'?330:140)/(u.rate))});}
+  }}finally{Ear.speaking=false;Ear.ignore=Date.now()+450;Ear.buf='';Ear.part='';
+    if(pauseRec){Ear.hold=false;await sleep(150);recStart()}earUI()}
+}
+function showAI(t){if(!Sess)return;$('#aiLine').textContent=t;$('#aiLine2').textContent=t;if(Sess.view==='exam')$('#xS').textContent=t}
+
+/* ---------- matching ---------- */
+const norm=s=>String(s||'').toLowerCase().replace(/[’']/g,'').replace(/[^a-z\s]/g,' ').replace(/\s+/g,' ').trim();
+function lev(a,b){const m=a.length,n=b.length;if(!m)return n;if(!n)return m;let p=Array.from({length:n+1},(_,i)=>i);
+  for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]}
+const sim=(a,b)=>1-lev(a,b)/Math.max(a.length,b.length,1);
+function pronOK(t,target,th=.8){const tg=norm(target).replace(/ /g,''),ws=norm(t).split(' ').filter(Boolean),flat=ws.join('');
+  if(!tg||!flat)return false;if(flat.includes(tg))return true;const k=norm(target).split(' ').length;
+  for(let i=0;i<ws.length;i++)for(let L=1;L<=k+1&&i+L<=ws.length;L++){const s=ws.slice(i,i+L).join('');if(sim(s,tg)>=th||sim(s,tg+'s')>=th)return true}
+  return false}
+const LN={a:'a ay eh hey ei',b:'b be bee bea',c:'c see sea cee si',d:'d dee di',e:'e ee',f:'f ef eff',g:'g gee ji',h:'h aitch eich',i:'i eye ai aye',j:'j jay',k:'k kay cay',l:'l el ell elle',m:'m em',n:'n en',o:'o oh owe',p:'p pee pea',q:'q queue cue',r:'r are ar',s:'s es ess',t:'t tee tea',u:'u you yu',v:'v vee',w:'w',x:'x ex',y:'y why wai',z:'z zee zed'};
+const L2={};for(const k in LN)for(const n of LN[k].split(' '))L2[n]=k;
+const FILL=new Set(['um','uh','okay','ok','so','the','word','spell','spelled','spelling','its','it','is','then','space','and','next','second']);
+function spellOK(t,target){const tg=norm(target).replace(/ /g,''),parts=norm(target).split(' ');
+  const toks=norm(String(t).replace(/double[\s-]*(u|you)\b/gi,' w ')).split(' ').filter(Boolean);let out='';
+  for(let i=0;i<toks.length;i++){const k=toks[i];
+    if(k==='double'&&toks[i+1]&&L2[toks[i+1]]){out+=L2[toks[i+1]].repeat(2);i++;continue}
+    if(L2[k]&&!(k.length>1&&parts.includes(k))){out+=L2[k];continue}
+    if(FILL.has(k))continue;out+=k}
+  if(out===tg)return true;if(out.startsWith(tg)&&out.slice(tg.length)===tg)return true;
+  for(const p of parts)if(out===p+tg||out===tg+tg)return true;return false}
+function coverage(t,sent){const ws=norm(sent).split(' ').filter(w=>w.length>=3),hs=norm(t).split(' ');if(!ws.length)return 1;
+  return ws.filter(w=>hs.some(h=>sim(h,w)>=.75)).length/ws.length}
+const idk=t=>/不會|不知道|忘了|想不起|i don.?t know|no idea|^pass$|跳過/i.test(String(t).trim());
+function cmd(t){const s=String(t).trim();if(s.length>14)return null;
+  if(/下課|結束|不玩了/.test(s))return'end';if(/再說一次|再講一次|再念一次給我|repeat|say again|聽不清楚/i.test(s))return'repeat';if(/暫停|休息一下/.test(s))return'pause';return null}
+
+/* ---------- conversation helpers ---------- */
+async function ask(prompt,kind,o={}){let nud=0;
+  for(;;){if(prompt)await say(o.speak||prompt,{show:prompt,rate:o.rate});
+    const a=await listen(kind);
+    if(!a){if(nud++<1){prompt='我在等你喔。'+(o.short||prompt);continue}await pauseFlow();nud=0;continue}
+    const c=cmd(a);if(c==='end')throw END;if(c==='pause'){await pauseFlow();continue}if(c==='repeat')continue;
+    return a}}
+async function pauseFlow(){const t0=Date.now();Sess.pausing=true;$('#stp').textContent='休息中';await say('好，我們休息一下。準備好了就說「繼續」。');
+  for(;;){const a=await listen('cmd');if(/繼續|continue|好了|回來|ok|okay|ready/i.test(a))break;if(cmd(a)==='end')throw END}
+  Sess.paused+=Date.now()-t0;Sess.pausing=false;stepUI()}
+$('#bPause').onclick=()=>{if(Sess&&!Sess.pausing&&Ear.wait){Ear.buf='暫停';Ear.last=0}};
+$('#bEnd').onclick=()=>{if(!Sess)return;Sess.ending=true;if(Ear.wait){Ear.buf='下課';Ear.last=0}};
+const left=()=>Sess.mins*60000-(Date.now()-Sess.t0-Sess.paused);
+function chk(){if(Sess.ending)throw END;if(left()<=0)throw TIMEUP}
+setInterval(()=>{if(!Sess||Sess.pausing)return;const l=Math.max(0,left()),m=Math.floor(l/60000),s=Math.floor(l/1000)%60;$('#tm').textContent=m+':'+String(s).padStart(2,'0')},500);
+
+/* ---------- AI ---------- */
+const TUTOR='You are a warm, down-to-earth English tutor for 傻花, an adult beginner from Taiwan who speaks Traditional Chinese. Keep everything short and simple, daily-life English, A2 level. Chinese text must be Traditional Chinese (Taiwan usage).';
+async function aiJSON(p){if(!HAS_AI)throw{code:'noai'};const r=await api('ai',{prompt:p});const t=r.text||'',a=t.indexOf('{'),b=t.lastIndexOf('}');return JSON.parse(t.slice(a,b+1))}
+const WORDFMT='{"w":"headword in base form, lowercase unless proper noun","ipa":"/American IPA/","pos":"n. / v. / adj. / adv. / phr.","zh":"short Traditional Chinese meaning","forms":"verb forms like feel / felt / felt, or plural, or empty","ex":"short daily-life example sentence","exZh":"its Traditional Chinese translation"}';
+async function aiFirstQ(prev){return aiJSON(`${TUTOR}
+Start today's short daily-life chat. Ask ONE easy, friendly question about her day, work, exercise, family, health, food or mood. Vary topics; avoid repeating these recent sentences: ${JSON.stringify(prev.slice(-6))}.
+Return only JSON: {"q_en":"question in English, max 12 words","q_zh":"the same question in Traditional Chinese"}`,'quick')}
+async function aiTurn(q,ans,known){return aiJSON(`${TUTOR}
+The tutor asked: "${q}"
+She answered (speech transcript, may mix Chinese and English, may contain recognition errors): "${ans}"
+1. Write what she meant as ONE natural, correct, simple English sentence (max 18 words), in first person.
+2. Pick vocabulary: every English word/phrase she had to say in Chinese (said_in_chinese true), plus at most 2 other words in your sentence that a beginner may not know well (said_in_chinese false). Never pick basic words (I, have, go, today, very, like...). Never pick any of these known words: ${JSON.stringify(known)}. Max 4 items total.
+3. Ask a natural follow-up question.
+Return only JSON: {"reply_en":"short warm reaction, max 8 words","en":"the sentence","zh":"Traditional Chinese translation","grammar":"one key grammar point in Traditional Chinese, max 40 characters","words":[${WORDFMT.slice(0,-1)},"said_in_chinese":true]],"next_q_en":"follow-up question, max 12 words","next_q_zh":"Traditional Chinese"}`)}
+async function aiJudge(w,pron,spell){return aiJSON(`You judge a spoken vocabulary test from speech-recognition transcripts. Target: "${w}" (letters: ${norm(w).replace(/ /g,'').toUpperCase().split('').join('-')}).
+Pronunciation transcripts: ${JSON.stringify(pron)}
+Spelling transcripts (she says letters one by one): ${JSON.stringify(spell)}
+pron = true if any pronunciation transcript is plausibly her saying the target word (allow homophones and typical recognition errors, e.g. sore/soar), false if it is clearly another word, silence or Chinese "I don't know".
+spell = true ONLY if a spelling transcript clearly gives exactly the right letters in order (letter names like "see"=C, "are"=R, "why"=Y, "double T"=TT count; a merged chunk like "fatty" counts as those letters). Missing, extra or wrong letters = false.
+Return only JSON: {"pron":true,"spell":true}`,'quick')}
+async function aiImport(text){return aiJSON(`Read this English notebook (Traditional Chinese notes). Extract every vocabulary entry and every practice sentence.
+Merge inflected forms of the same word into one entry (e.g. capsule/capsules -> capsule; correct/corrected -> correct with forms). Keep "correction" separate since it is a different word.
+Notebook:
+"""${text.slice(0,15000)}"""
+Return only JSON: {"words":[${WORDFMT.slice(0,-1)},"date":"YYYY-MM-DD (the date heading it is under; ${T} if none)"}],"sentences":[{"en":"","zh":"","date":"YYYY-MM-DD"}]}`)}
+
+/* ---------- views ---------- */
+function view(v,w){Sess.view=v;for(const id of ['vTalk','vCard','vExam'])$('#'+id).classList.toggle('on',id==={talk:'vTalk',card:'vCard',exam:'vExam'}[v]);
+  $('#heard').textContent='';$('#meLine').textContent='';$('#meLine2').textContent='';
+  if(v==='card')cardUI(w);if(v==='exam'){$('#xQ').textContent=w.zh;$('#xS').textContent=''}}
+function cardUI(w,n){const r=n??w.reps;$('#cW').textContent=w.w;$('#cI').textContent=w.ipa||'';$('#cZ').textContent=w.zh||'';
+  $('#cP').textContent=[w.pos,w.forms].filter(Boolean).join('｜');
+  $('#cS').innerHTML=norm(w.w).split(' ').map(p=>esc(p.toUpperCase().split('').join('－'))).join('<br>');
+  $('#cN').textContent=`練習進度：${r}／10`;$('#cD').textContent='●'.repeat(r)+'○'.repeat(10-r)}
+function stepUI(){if(Sess)$('#stp').textContent=Sess.step?`STEP ${Sess.step}｜${STEPS[Sess.step-1]}`:Sess.label||''}
+function setStep(i){Sess.step=i;Sess.label='';stepUI();render()}
+function mark(i,v){log().steps[i]=v;save()}
+
+/* ---------- learning flow ---------- */
+const spellSay=w=>norm(w).split(' ').map(p=>p.toUpperCase().split('').join(', ')).join('. ... ');
+async function drill(w,persist=true){view('card',w);let n=persist?w.reps:0;
+  while(n<10){chk();const k=n+1;let ok=false;
+    for(let t=0;t<3&&!ok;t++){const p=t?`再念一次，${w.w}`:k===1?`來，我們一起念 ${w.w}`:`第${k}次，${w.w}`;ok=pronOK(await ask(p,'en'),w.w,.7)}
+    ok=false;
+    for(let t=0;t<3&&!ok;t++){const p=t?`跟著我拼：${spellSay(w.w)}`:k===1?'很好，接下來我們一起 spell。':'Spell.';ok=spellOK(await ask(p,'spell',{rate:t?.75:undefined}),w.w)}
+    n=k;ding();cardUI(w,n);if(persist){w.reps=n;if(n>=10)w.needReps=false;await save()}}
+  await say(`很好！${w.w} 十次完成。`)}
+async function exam(w){view('exam',w);const pron=[],spell=[];
+  let a=await ask(`${w.zh}，英文怎麼念？`,'en');pron.push(a);let dk=idk(a);
+  if(!dk&&!pronOK(a,w.w)){a=await ask('我不太確定，請再念一次。','en');pron.push(a);dk=idk(a)}
+  if(!dk){let s=await ask('OK, how do you spell it?','spell');spell.push(s);dk=idk(s);
+    if(!dk&&!spellOK(s,w.w)){s=await ask('請再拼一次，一個字母一個字母慢慢念。','spell');spell.push(s);dk=idk(s)}}
+  let pOK=!dk&&pron.some(x=>pronOK(x,w.w)),sOK=!dk&&spell.some(x=>spellOK(x,w.w));
+  if(!dk&&!(pOK&&sOK)){earUI('判斷中…');try{const j=await aiJudge(w.w,pron,spell);pOK=pOK||j.pron===true;sOK=sOK||j.spell===true}catch{}}
+  const pass=pOK&&sOK;w.hist.push({d:T,p:pass});w.lastExam=T;
+  if(pass){w.streak++;w.status=w.streak>=3?'graduated':'verifying';if(w.status==='graduated')w.gradDate=T;
+    if(S.lock.on&&!S.lock.passed.includes(w.id))S.lock.passed.push(w.id);await save();
+    await say(['Great! 答對了！','Perfect! 很棒！','Nice! 完全正確！'][Math.floor(Math.random()*3)]+(w.status==='graduated'?`恭喜！${w.w} 連續三天通過，正式畢業！`:''));}
+  else{w.streak=0;w.status='learning';w.reps=0;w.needReps=true;await save();
+    await say('OK，沒關係，來，我們一起練習十遍。');await drill(w)}}
+const isDue=w=>w.status!=='graduated'&&w.first<T&&w.lastExam!==T&&!w.needReps;
+function checkLock(){const L=S.lock,learn=W().filter(w=>w.status==='learning');
+  if(!L.on&&learn.length>=10){L.on=true;L.batch=learn.map(w=>w.id);L.passed=[]}
+  if(L.on&&L.batch.every(id=>L.passed.includes(id)||!S.words[id])){L.on=false;L.batch=[];L.passed=[]}}
+function prevDay(){return S.days.filter(d=>d<T).sort().pop()||null}
+function addWord(x,first,practiced){const id=norm(x.w).replace(/ /g,'-');if(!id||S.words[id])return null;
+  S.words[id]={id,w:String(x.w).trim(),ipa:x.ipa||'',pos:x.pos||'',zh:x.zh||'',forms:x.forms||'',ex:x.ex||'',exZh:x.exZh||'',first,status:'learning',streak:0,hist:[],reps:practiced?10:0,needReps:!practiced,lastExam:null};return S.words[id]}
+
+const okDate=d=>/^\d{4}-\d\d-\d\d$/.test(d||'');
+function mergeInbox(lines){let n=0;
+  for(const raw of lines||[]){const p=String(raw).split('|').map(x=>x.trim());
+    if(p[0]==='WORD'&&p[1]){const d=okDate(p[8])?p[8]:T,practiced=/已/.test(p[9]||'');
+      if(addWord({w:p[1],ipa:p[2],pos:p[3],zh:p[4],forms:p[5],ex:p[6],exZh:p[7]},d,practiced))n++;
+      if(d<T&&!S.days.includes(d))S.days.push(d)}
+    else if(p[0]==='SENT'&&p[3]){const d=okDate(p[1])?p[1]:T,day=dayOf(d);
+      if(!day.sentences.some(x=>x.en===p[2]))day.sentences.push({en:p[2],zh:p[3],grammar:p[4]||'',words:(p[5]||'').split(/[、,，]/).map(x=>x.trim()).filter(Boolean)});
+      if(d<T&&!S.days.includes(d))S.days.push(d)}}
+  S.days.sort();return n}
+
+async function converse(){const L=log(),turns={10:1,15:2,20:3}[Sess.mins]||2;view('talk');
+  const today=await getDay(T);notesUI(today);
+  let q=L.nextQ;if(!q){earUI('想題目…');const pd=prevDay();const prev=pd?(await getDay(pd)).sentences.map(s=>s.en):[];q=await aiFirstQ(prev.concat(today.sentences.map(s=>s.en)))}
+  for(let i=L.convTurns;i<turns;i++){chk();const cap=Math.min(3-W().filter(w=>w.first===T).length,10-cnt('learning'));if(cap<=0)break;
+    view('talk');notesUI(today);
+    const ans=await ask(`${q.q_en}（${q.q_zh}）`,'talk',{speak:`${q.q_en} ${q.q_zh}`,short:q.q_en});
+    earUI('幫你整理英文…');const r=await aiTurn(q.q_en,ans,W().map(w=>w.w));
+    await say(`${r.reply_en} 這句英文可以這樣說：${r.en}`,{show:`${r.reply_en}\n這句英文可以這樣說：\n${r.en}\n（${r.zh}）`});
+    let rd=await ask('換你，跟我念一次。','sent');
+    if(coverage(rd,r.en)<.6){const r2=await ask(`再一次：${r.en}`,'sent');rd+=' '+r2}
+    const fresh=[];for(const x of r.words||[]){if(fresh.length>=cap)break;if(S.words[norm(x.w).replace(/ /g,'-')])continue;
+      if(x.said_in_chinese||!pronOK(rd,x.w,.75)){const w=addWord(x,T,false);if(w)fresh.push(w)}}
+    today.sentences.push({q:q.q_en,said:ans,en:r.en,zh:r.zh,grammar:r.grammar||'',words:fresh.map(w=>w.w)});await putDay(T);notesUI(today);
+    q={q_en:r.next_q_en,q_zh:r.next_q_zh};L.convTurns=i+1;L.nextQ=q;await save();
+    await say(fresh.length?`這句有 ${fresh.length} 個新單字：${fresh.map(w=>w.w).join('，')}。`:'很好，這句你都會念！')}
+  L.convDone=true;await save()}
+function notesUI(day){const words=W().filter(w=>w.first===T);
+  $('#notes').innerHTML=day.sentences.map(s=>`<div class="sent"><div class="e en">${esc(s.en)}</div><div class="z">${esc(s.zh)}</div>${s.grammar?`<div class="g">文法：${esc(s.grammar)}</div>`:''}</div>`).join('')+
+  (words.length?`<div class="sent"><b>今天的新單字</b><br>${words.map(w=>`<span class="chip">${esc(w.w)} ${esc(w.ipa)} ${esc(w.pos)} ${esc(w.zh)}${w.forms?'｜'+esc(w.forms):''}</span>`).join('')}</div>`:'')}
+
+async function runSession(){if(Sess)return;
+  Sess={t0:Date.now(),paused:0,mins:S.settings.minutes,view:'talk',step:0,label:'開始'};$('#sess').classList.add('on');view('talk');stepUI();
+  try{
+    if(!S.days.includes(T)){S.days.push(T);S.days.sort()}await save();
+    checkLock();
+    await say(`嗨，傻花！今天是我們的第 ${S.days.length} 天。${S.lock.on?'今天先專心考試和複習。':''}我們開始吧！`);
+    const due=W().filter(isDue),ver=shuffle(due.filter(w=>w.status==='verifying')),lea=shuffle(due.filter(w=>w.status==='learning'));
+    setStep(1);if(ver.length){await say('先考已經會的單字。遊戲開始！');for(const w of ver){chk();await exam(w)}}mark(1,'done');
+    setStep(2);const rp=W().filter(w=>w.needReps&&w.first<T);if(rp.length){await say('接下來，複習還沒背完的單字。');for(const w of rp){chk();await drill(w)}}mark(2,'done');
+    setStep(3);const pd=prevDay();if(pd){const ss=(await getDay(pd)).sentences;if(ss.length&&log().steps[3]!=='done'){view('talk');await say('我們來念上次學的句子。');
+      for(const s of ss){chk();const a=await ask(`跟我念：${s.en}`,'sent',{show:`跟我念：\n${s.en}\n（${s.zh||''}）`});if(coverage(a,s.en)<.5)await ask(`再一次：${s.en}`,'sent')}}}mark(3,'done');
+    setStep(4);if(lea.length){await say('接下來考上次學的新單字，閉卷喔。遊戲開始！');for(const w of lea){chk();await exam(w)}}mark(4,'done');
+    checkLock();await save();
+    if(S.lock.on){mark(5,'lock');mark(6,'lock');Sess.step=0;Sess.label='加強練習（強制停止中）';stepUI();
+      const left10=W().filter(w=>w.status==='learning');
+      await say(`現在還有 ${left10.length} 個單字沒通過考試，我們先不學新的，一起再練一次。`);
+      for(const w of left10){chk();await drill(w,false)}}
+    else{setStep(5);if(!log().convDone){
+        if(HAS_AI){await say('現在來聊聊今天的生活吧。');try{await converse()}catch(e){if(e===TIMEUP||e===END)throw e;console.warn(e);await say('AI 暫時連不上，今天的對話先跳過。')}}
+        else await say('今天的生活對話，請到 Claude 跟我聊。聊完我會把新單字放進來，下次打開就會出現。')}
+      mark(5,'done');
+      setStep(6);const nw=W().filter(w=>w.first===T&&w.needReps);if(nw.length){await say('來背今天的新單字，每個十遍。');for(const w of nw){chk();await drill(w)}}mark(6,'done');
+      checkLock()}
+    await say('今天的課全部完成了！你好棒，明天見！')
+  }catch(e){
+    if(e===TIMEUP)await say('時間到了！今天先到這裡，沒做完的我都記下來了，下次接著練。');
+    else if(e===END)await say('好，今天先下課，進度都存好了。');
+    else{console.error(e);await say('出了一點問題，進度已經存好了。')}
+  }finally{Ear.wait=null;await save();Sess.label='寫進 Google 雲端…';Sess.step=0;stepUI();await syncDrive();$('#sess').classList.remove('on');Sess=null;render()}}
+
+/* ---------- Google Drive notebooks ---------- */
+const stName={learning:'還不會',verifying:'已經會，等待驗證',graduated:'正式畢業'};
+async function syncDrive(){drv('正在寫進 Google 雲端…');
+  try{await flush();await api('sync',{state:JSON.parse(JSON.stringify(S)),today:T});S.drive.last=new Date().toLocaleString('zh-TW');await flush();drv(`已同步到 Google 雲端「英文學習」資料夾（${S.drive.last}）`)}
+  catch(e){console.warn('sync',e);drv(e&&e.error==='bad_pass'?'雲端密碼不對，請按下面「更改雲端連線設定」。':'這次沒寫進 Google 雲端，進度都在，下次下課會再試。')}}
+function drv(t){$('#drv').textContent=t}
+
+/* ---------- home ---------- */
+function homeHear(t){if(!Sess&&/練習英文|來練習|開始上課|practice english/i.test(t))runSession()}
+function render(){if(!S)return;const L=S.log[T]||{steps:{}};
+  $('#sDay').textContent=S.days.length+(S.days.includes(T)?0:1);$('#sNew').textContent=W().filter(w=>w.first===T).length;
+  $('#sL').textContent=cnt('learning');$('#sV').textContent=cnt('verifying');$('#sG').textContent=cnt('graduated');$('#gradN').textContent=cnt('graduated');
+  const done=[1,2,3,4,5,6].filter(i=>L.steps[i]).length;$('#sP').textContent=done+'／6';
+  $('#sLock').textContent=S.lock.on?'啟動中':'未啟動';$('#tLock').classList.toggle('on',S.lock.on);
+  const nowI=[1,2,3,4,5,6].find(i=>!L.steps[i]);$('#sNow').textContent=Sess&&Sess.step?'STEP '+Sess.step:nowI?'STEP '+nowI:'完成';
+  $('#plan').innerHTML=STEPS.map((s,i)=>{const v=L.steps[i+1];return`<li class="${v==='done'?'done':v==='lock'?'lock':(Sess&&Sess.step===i+1)||(!Sess&&nowI===i+1)?'now':''}"><i>${v==='done'?'✓':i+1}</i>${esc(s)}<small>${v==='done'?'完成':v==='lock'?'暫停中':''}</small></li>`}).join('');
+  const ln=$('#lockNote');if(S.lock.on){const left=S.lock.batch.filter(id=>!S.lock.passed.includes(id)).length;ln.hidden=false;ln.textContent=`強制停止機制啟動中：還有 ${left} 個單字要先至少通過一次考試，才會開始新的對話和新單字。`}else ln.hidden=true;
+  for(const b of document.querySelectorAll('#mins button'))b.setAttribute('aria-pressed',String(+b.dataset.m===S.settings.minutes));
+  const order={learning:0,verifying:1,graduated:2},ws=W().sort((a,b)=>order[a.status]-order[b.status]||a.first.localeCompare(b.first));
+  $('#tbl').innerHTML=ws.length?`<table><thead><tr><th>單字</th><th>中文</th><th>1</th><th>2</th><th>3</th><th>狀態</th></tr></thead><tbody>${ws.map(w=>{const last=w.hist[w.hist.length-1];
+    const sl=w.status==='graduated'?['y','y','y']:last&&!last.p?['x','o','o']:[0,1,2].map(i=>i<w.streak?'y':'o');
+    return`<tr><td class="en"><b>${esc(w.w)}</b></td><td>${esc(w.zh)}</td>${sl.map(c=>`<td class="c ${c}">${c==='y'?'✓':c==='x'?'×':'○'}</td>`).join('')}<td><span class="st ${w.status[0]}">${stName[w.status].replace('已經會，','')}</span>${w.needReps?`<br><small>陪背 ${w.reps}/10</small>`:''}</td></tr>`}).join('')}</tbody></table>`
+    :'<div class="empty">還沒有單字。第一次開始時，會先把你 Google 雲端的單字本匯進來。</div>'}
+document.querySelectorAll('#mins button').forEach(b=>b.onclick=()=>{if(!S)return;S.settings.minutes=+b.dataset.m;save()});
+$('#go').onclick=()=>{unlock();if(!Ear.on)startEar();runSession()};
+
+function showSetup(on){$('#setup').hidden=!on;$('#go').hidden=on;if(on){$('#cfgUrl').value=CFG.url||'';$('#cfgPass').value=CFG.pass||''}}
+$('#cfgEdit').onclick=()=>showSetup(true);
+$('#cfgSave').onclick=async()=>{const url=$('#cfgUrl').value.trim(),pass=$('#cfgPass').value.trim();
+  if(!/^https:\/\/script\.google(usercontent)?\.com\//.test(url)){$('#cfgMsg').textContent='網址要是 https://script.google.com/ 開頭的那一串。';return}
+  CFG={url,pass};$('#cfgMsg').textContent='連線中…';
+  try{await api('load');lsSet('ruby-cfg',CFG);$('#cfgMsg').textContent='';showSetup(false);boot()}
+  catch(e){$('#cfgMsg').textContent=e&&e.error==='bad_pass'?'密碼不對，請再確認一次。':'連不上，請確認網址，以及部署時「誰可以存取」選了「所有人」。'}};
+async function boot(){
+  if(!CFG.url){S=Object.assign(blank(),lsGet('ruby-state')||{});render();showSetup(true);return}
+  $('#go').disabled=true;$('#go').textContent='從 Google 雲端讀取中…';let data=null,inbox=[];
+  try{const j=await api('load');data=j.state;inbox=j.inbox||[];HAS_AI=!!j.ai}
+  catch(e){console.warn(e);data=lsGet('ruby-state');drv(e&&e.error==='bad_pass'?'雲端密碼不對，請按下面「更改雲端連線設定」。':'暫時連不上 Google 雲端，先用手機上的暫存。')}
+  S=Object.assign(blank(),data?JSON.parse(JSON.stringify(data)):{});
+  const ks=Object.keys(S.log).sort();while(ks.length>10)delete S.log[ks.shift()];
+  if(inbox.length){const n=mergeInbox(inbox);try{await flush();await api('clearInbox',{lines:inbox})}catch(e){console.warn(e)}if(n)drv(`從收件匣加入了 ${n} 個新單字。`)}
+  else if(S.drive.last)drv(`上次同步到 Google 雲端：${S.drive.last}`);
+  $('#go').disabled=false;$('#go').textContent='點一下，開始今天的英文課';
+  const R=window.SpeechRecognition||window.webkitSpeechRecognition;
+  $('#hint').textContent=R?'點一下開麥克風，家教就會開始帶你。之後在這頁說「我們來練習英文吧！」也能開始。':'這個瀏覽器不能語音辨識，會改用鍵盤上的麥克風講話。iPhone 請用 Safari 打開。';
+  render()}
+boot();
+}
+</script>
+</body>
+</html>
