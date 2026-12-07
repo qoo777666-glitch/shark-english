@@ -98,39 +98,41 @@ button:focus-visible{outline:3px solid #ffd84d;outline-offset:2px}
 </style>
 <div class="card" id="card">
   <div class="ask">Hi, Shark! 🦈🏀</div>
-  <p style="margin:6px 0">今天投 5 球。每一球三步：<br>① 選出空格的字　② 選出中文意思　③ 跟著念 5 遍，念得好就加分<br>5 球投完，最後考 5 個單字。</p>
+  <p style="margin:6px 0">今天投 5 球。每一球三步：<br>① 選出空格的字　② 選出中文意思　③ 跟著念 5 遍，念得好就加分<br>5 球投完，最後是單字挑戰：先聽英文選中文，再看中文拼出英文！</p>
   <p style="margin:6px 0">選錯沒關係，換一個再選就好。</p>
   <button class="big" id="start">開始比賽</button>
   <p class="note" id="best"></p>
+  <button class="tool" id="histBtn" style="width:100%;margin-top:12px;min-height:48px;font-size:17px">📅 看每天的分數</button>
+  <div id="hist" style="display:none"></div>
 </div>
 
 <script>
 {
 var S=[
- {en:"What's your ___?",a:"name",w:["grade","color"],zh:"你叫什麼名字？",v:["name","名字"]},
- {en:"How old are you? I'm ___.",a:"nine",w:["ninth","fine"],zh:"你幾歲？我九歲。",v:["nine","九"]},
- {en:"How are you? I'm ___, thanks.",a:"fine",w:["nine","red"],zh:"你好嗎？我很好，謝謝。",v:["fine","很好"]},
- {en:"What ___ are you in?",a:"grade",w:["name","color"],zh:"你幾年級？",v:["grade","年級"]},
- {en:"I'm in the ___ grade.",a:"fourth",w:["four","fine"],zh:"我四年級。",v:["fourth","第四"]},
- {en:"Open your ___, please.",a:"mouth",w:["ruler","ball"],zh:"請張開你的嘴巴。",v:["mouth","嘴巴"]},
- {pic:"📕",en:"Take out your ___.",a:"book",w:["dog","door"],zh:"拿出你的書。",v:["book","書"]},
- {en:"Touch the ___.",a:"screen",w:["name","grade"],zh:"摸螢幕。",v:["screen","螢幕"]},
- {pic:"🚪",en:"Close the ___.",a:"door",w:["grade","nine"],zh:"關上門。",v:["door","門"]},
- {pic:"🏀",en:"Hit the ___.",a:"ball",w:["name","fine"],zh:"打球。",v:["ball","球"]},
- {en:"What color ___ it?",a:"is",w:["are","am"],zh:"它是什麼顏色？",v:["color","顏色"]},
- {pic:"✏️🔴",en:"The pencil is ___.",a:"red",w:["blue","green"],zh:"鉛筆是紅色的。",v:["red","紅色"]},
- {pic:"✂️",en:"What color ___ the scissors?",a:"are",w:["is","am"],zh:"剪刀是什麼顏色？",v:["scissors","剪刀"]},
- {pic:"📏🟡",en:"The ruler is ___.",a:"yellow",w:["purple","pink"],zh:"尺是黃色的。",v:["ruler","尺"]},
- {pic:"🖍️🖍️🖍️",en:"They ___ crayons.",a:"are",w:["is","am"],zh:"它們是蠟筆。",v:["crayon","蠟筆"]},
- {pic:"👉📕📕",en:"What are ___?",a:"these",w:["this","he"],zh:"這些是什麼？",v:["these","這些"]},
- {pic:"🖊️🔵",en:"My pen is ___.",a:"blue",w:["pink","orange"],zh:"我的原子筆是藍色的。",v:["pen","原子筆"]},
- {pic:"🎒🟢",en:"My bag is ___.",a:"green",w:["white","black"],zh:"我的書包是綠色的。",v:["bag","書包"]},
- {pic:"👦⚽",en:"That's ___ ball.",a:"his",w:["her","their"],zh:"那是他的球。",v:["his","他的"]},
- {pic:"👧👒",en:"This is ___ hat.",a:"her",w:["his","their"],zh:"這是她的帽子。",v:["hat","帽子"]},
- {pic:"🙋🙋‍♂️🚲🚲",en:"These are ___ bikes.",a:"our",w:["his","her"],zh:"這些是我們的腳踏車。",v:["bike","腳踏車"]},
- {pic:"👨‍👩🐶",en:"That's ___ dog.",a:"their",w:["her","my"],zh:"那是他們的狗。",v:["dog","狗"]},
- {pic:"⌚",en:"Is this your ___?",a:"watch",w:["dog","door"],zh:"這是你的手錶嗎？",v:["watch","手錶"]},
- {pic:"📕📕",en:"Are these your books? Yes, they ___.",a:"are",w:["is","am"],zh:"這些是你的書嗎？是的，它們是。",v:["they","它們"]}
+ {en:"What's your ___?",a:"name",w:["grade","color"],zh:"你叫什麼名字？",v:["name","名字"],c:[["number", "號碼"], ["game", "遊戲"]]},
+ {en:"How old are you? I'm ___.",a:"nine",w:["ninth","nineteen"],zh:"你幾歲？我九歲。",v:["nine","九"],c:[["ninth", "第九"], ["nineteen", "十九"]]},
+ {en:"How are you? I'm ___, thanks.",a:"fine",w:["nine","red"],zh:"你好嗎？我很好，謝謝。",v:["fine","很好"],c:[["five", "五"], ["find", "找到"]]},
+ {en:"What ___ are you in?",a:"grade",w:["name","color"],zh:"你幾年級？",v:["grade","年級"],c:[["great", "很棒的"], ["green", "綠色"]]},
+ {en:"I'm in the ___ grade.",a:"fourth",w:["four","forty"],zh:"我四年級。",v:["fourth","第四"],c:[["four", "四"], ["forty", "四十"]]},
+ {en:"Open your ___, please.",a:"mouth",w:["ruler","ball"],zh:"請張開你的嘴巴。",v:["mouth","嘴巴"],c:[["month", "月"], ["mouse", "老鼠"]]},
+ {pic:"📕",en:"Take out your ___.",a:"book",w:["dog","door"],zh:"拿出你的書。",v:["book","書"],c:[["look", "看"], ["box", "盒子"]]},
+ {en:"Touch the ___.",a:"screen",w:["name","grade"],zh:"摸螢幕。",v:["screen","螢幕"],c:[["green", "綠色"], ["scream", "尖叫"]]},
+ {pic:"🚪",en:"Close the ___.",a:"door",w:["grade","nine"],zh:"關上門。",v:["door","門"],c:[["dog", "狗"], ["floor", "地板"]]},
+ {pic:"🏀",en:"Hit the ___.",a:"ball",w:["name","fine"],zh:"打球。",v:["ball","球"],c:[["bag", "書包"], ["bell", "鈴鐺"]]},
+ {en:"What color ___ it?",a:"is",w:["are","am"],zh:"它是什麼顏色？",v:["color","顏色"],c:[["cold", "冷的"], ["collar", "衣領"]]},
+ {pic:"✏️🔴",en:"The pencil is ___.",a:"red",w:["blue","green"],zh:"鉛筆是紅色的。",v:["red","紅色"],c:[["read", "閱讀"], ["bed", "床"]]},
+ {pic:"✂️",en:"What color ___ the scissors?",a:"are",w:["is","am"],zh:"剪刀是什麼顏色？",v:["scissors","剪刀"],c:[["sister", "姊妹"], ["sizes", "尺寸"]]},
+ {pic:"📏🟡",en:"The ruler is ___.",a:"yellow",w:["purple","pink"],zh:"尺是黃色的。",v:["ruler","尺"],c:[["rule", "規則"], ["eraser", "橡皮擦"]]},
+ {pic:"🖍️🖍️🖍️",en:"They ___ crayons.",a:"are",w:["is","am"],zh:"它們是蠟筆。",v:["crayon","蠟筆"],c:[["crown", "皇冠"], ["pencil", "鉛筆"]]},
+ {pic:"👉📕📕",en:"What are ___?",a:"these",w:["this","he"],zh:"這些是什麼？",v:["these","這些"],c:[["this", "這個"], ["those", "那些"]]},
+ {pic:"🖊️🔵",en:"My pen is ___.",a:"blue",w:["pink","orange"],zh:"我的原子筆是藍色的。",v:["pen","原子筆"],c:[["pencil", "鉛筆"], ["pin", "別針"]]},
+ {pic:"🎒🟢",en:"My bag is ___.",a:"green",w:["white","black"],zh:"我的書包是綠色的。",v:["bag","書包"],c:[["back", "背部"], ["big", "大的"]]},
+ {pic:"👦⚽",en:"That's ___ ball.",a:"his",w:["her","their"],zh:"那是他的球。",v:["his","他的"],c:[["her", "她的"], ["he", "他"]]},
+ {pic:"👧👒",en:"This is ___ hat.",a:"her",w:["his","their"],zh:"這是她的帽子。",v:["hat","帽子"],c:[["hot", "熱的"], ["cat", "貓"]]},
+ {pic:"🙋🙋‍♂️🚲🚲",en:"These are ___ bikes.",a:"our",w:["his","her"],zh:"這些是我們的腳踏車。",v:["bike","腳踏車"],c:[["like", "喜歡"], ["book", "書"]]},
+ {pic:"👨‍👩🐶",en:"That's ___ dog.",a:"their",w:["her","my"],zh:"那是他們的狗。",v:["dog","狗"],c:[["door", "門"], ["doll", "洋娃娃"]]},
+ {pic:"⌚",en:"Is this your ___?",a:"watch",w:["dog","door"],zh:"這是你的手錶嗎？",v:["watch","手錶"],c:[["wash", "洗"], ["window", "窗戶"]]},
+ {pic:"📕📕",en:"Are these your books? Yes, they ___.",a:"are",w:["is","am"],zh:"這些是你的書嗎？是的，它們是。",v:["they","它們"],c:[["their", "他們的"], ["there", "那裡"]]}
 ];
 var NICE=['Swish!','Nice shot!','Great job!','Yes!'];
 var $=function(id){return document.getElementById(id)};
@@ -152,12 +154,12 @@ function steps(n){var h='<div class="step">';for(var i=1;i<=3;i++)h+='<span clas
 function head(n,title){var q=day[cur];return steps(n)+'<span class="tag">第 '+(cur+1)+' 球・第 '+n+' 步</span>'+(q.pic?'<div style="font-size:40px;margin-top:6px">'+q.pic+'</div>':'')+'<div class="ask">'+title+'</div>'}
 function tools(){return'<div class="tools"><button class="tool" id="again">🔊 再聽</button><button class="tool" id="slow">🐢 慢慢聽</button></div>'}
 function bindTools(t){$('again').onclick=function(){speak(t)};$('slow').onclick=function(){speak(t,true)}}
-function choices(id,list,onOk){
+function choices(id,list,onOk,onNo){
   var bs=$(id).querySelectorAll('.opt');
   for(var i=0;i<bs.length;i++)(function(b,c){b.onclick=function(){
     if(b.disabled)return;
     if(c.ok){for(var k=0;k<bs.length;k++)bs[k].disabled=true;b.className+=' ok';beep(true);onOk(b.getAttribute('data-n')==='1')}
-    else{b.disabled=true;b.className+=' no';beep(false);b.setAttribute('data-x','1');for(var k=0;k<bs.length;k++)bs[k].setAttribute('data-n','2')}
+    else{b.disabled=true;b.className+=' no';beep(false);b.setAttribute('data-x','1');for(var k=0;k<bs.length;k++)bs[k].setAttribute('data-n','2');if(onNo)onNo(b)}
   }})(bs[i],list[i]);
 }
 function optHtml(id,list){return'<div class="opts" id="'+id+'">'+list.map(function(c){return'<button class="opt" data-n="1">'+esc(c.t)+'</button>'}).join('')+'</div>'}
@@ -276,26 +278,86 @@ function match(a,b){
   function w(x){return x.toLowerCase().replace(/[^a-z' ]/g,' ').split(/\s+/).filter(Boolean)}
   var A=w(a),B=w(b),hit=0;A.forEach(function(x){if(B.indexOf(x)>-1)hit++});return A.length?hit/A.length:0
 }
-/* 最後：考這 5 句的單字 */
+/* 最後：單字挑戰。第一關聽英文選中文（錯的選項是長得像、聽起來像的字），第二關看中文用鍵盤拼出英文 */
 function quiz(i){
+  if(i>=5)return spell(0);
+  var v=day[i].v;$('qnum').textContent='單字挑戰① '+(i+1)+' / 5';
+  var list=shuffle([{t:v[1],ok:true}].concat(day[i].c.map(function(x){return{t:x[1],ok:false}})));
+  $('card').innerHTML='<span class="tag">單字挑戰 第一關・聽英文選中文 '+(i+1)+' / 5</span><div class="ask">聽一聽，這個字是什麼意思？</div>'+
+    '<div class="eng" style="font-size:34px">'+esc(v[0])+'</div><div class="tools"><button class="tool" id="again">🔊 再聽</button><button class="tool" id="slow">🐢 慢慢聽</button></div>'+optHtml('o4',list)+'<div class="hint" id="hint"></div>';
+  bindTools(v[0]);speak(v[0]);
+  choices('o4',list,function(first){if(first){score+=1;showScore()}shout(v[0]+'!');speak(v[0]);setTimeout(function(){quiz(i+1)},1300)},
+    function(b){var c=day[i].c.filter(function(x){return x[1]===b.textContent})[0];var h=$('hint');if(c&&h){h.innerHTML='「'+esc(c[1])+'」是 <b>'+esc(c[0])+'</b>，跟 <b>'+esc(v[0])+'</b> 很像對不對？再聽一次 👂';h.className='hint on';speak(v[0],true)}});
+}
+function spell(i){
   if(i>=5)return finish();
-  var v=day[i].v;$('qnum').textContent='單字小考 '+(i+1)+' / 5';
-  var others=shuffle(S.filter(function(x){return x.v[0]!==v[0]})).slice(0,2).map(function(x){return{t:x.v[0],ok:false}});
-  var list=shuffle([{t:v[0],ok:true}].concat(others));
-  $('card').innerHTML='<span class="tag">單字小考 '+(i+1)+' / 5</span><div class="ask">「'+esc(v[1])+'」的英文是哪一個？</div>'+optHtml('o4',list)+'<div class="hint" id="hint"></div>';
-  choices('o4',list,function(first){if(first){score+=1;showScore()}speak(v[0]);shout(v[0]+'!');setTimeout(function(){quiz(i+1)},1300)});
+  var v=day[i].v,w=v[0],tries=0,copy=false;$('qnum').textContent='單字挑戰② '+(i+1)+' / 5';
+  function slots(got){var o='';for(var k=0;k<w.length;k++)o+=(got&&got[k]?got[k]:'_')+' ';return o.trim()}
+  $('card').innerHTML='<span class="tag">單字挑戰 第二關・看中文拼英文 '+(i+1)+' / 5</span><div class="ask">「'+esc(v[1])+'」的英文怎麼拼？</div>'+
+    '<div class="eng" id="slots" style="font-size:30px;letter-spacing:2px">'+slots()+'</div><div style="color:var(--soft)">一共 '+w.length+' 個字母</div>'+
+    '<input id="sp" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="點這裡，用鍵盤拼出來" style="width:100%;min-height:60px;font-size:24px;border-radius:14px;border:3px solid var(--ok);padding:8px 14px;margin-top:10px;background:var(--card);color:var(--ink)">'+
+    '<div class="hint" id="hint"></div><button class="mic" id="go">✔️ 拼好了</button><div class="tools" style="margin-top:10px"><button class="tool" id="again">🔊 聽發音</button></div>';
+  var inp=$('sp');$('again').onclick=function(){speak(w,true)};
+  function hint(t){var h=$('hint');h.innerHTML=t;h.className='hint on'}
+  function check(){
+    var a=inp.value.trim().toLowerCase().replace(/\s+/g,'');if(!a){hint('先在框框裡拼拼看喔 ✏️');return}
+    if(a===w.toLowerCase()){
+      if(!copy){score+=tries===0?2:1;showScore();beep(true);shout(tries===0?'Perfect! +2':'Good! +1')}else beep(true);
+      $('slots').textContent=w.split('').join(' ');inp.disabled=true;$('go').disabled=true;
+      hint(copy?'🌟 抄對了！下次自己拼一定沒問題':'🌟 拼對了！'+w.toUpperCase().split('').join('-'));speak(w);
+      setTimeout(function(){spell(i+1)},1600);return}
+    tries++;beep(false);
+    var got=w.split('').map(function(ch,k){return a[k]===ch.toLowerCase()?ch:null});
+    if(copy){hint('差一點點！照著上面的字母，一個一個打 💪');return}
+    if(tries===1){$('slots').textContent=slots(got);hint('有些字母對了（在上面）！聽一下發音，再拼一次 💪');speak(w,true);inp.value='';}
+    else{copy=true;$('slots').textContent=w.split('').join(' ');hint('沒關係！答案是 <b>'+esc(w)+'</b>，跟著上面打一次，手就會記住了 ✏️');speak(w+'. '+w.split('').join(', ')+'. '+w,true);inp.value=''}
+  }
+  $('go').onclick=check;inp.onkeydown=function(e){if(e.key==='Enter')check()};
+  speak(w);
 }
 function finish(){
-  var best=0;try{best=+localStorage.getItem('sharkBest')||0;if(score>best)localStorage.setItem('sharkBest',score)}catch(e){}
-  var stars=score>=40?'⭐⭐⭐':score>=28?'⭐⭐':'⭐';
+  var best=bestScore();var L=getLog();L.push({t:Date.now(),s:score});setLog(L);
+  var stars=score>=50?'⭐⭐⭐':score>=35?'⭐⭐':'⭐';
   $('qnum').textContent='今天完成！';
   $('card').innerHTML='<div class="ask" style="text-align:center;font-size:30px">🏆 '+score+' 分！</div><p style="text-align:center;font-size:40px;margin:4px 0">'+stars+'</p>'+
    '<p style="text-align:center;margin:4px 0">'+(score>best&&best>0?'破紀錄了！之前最高 '+best+' 分':'Great game, Shark! 🦈')+'</p><p class="note" style="text-align:center">今天的 5 球打完了，明天再來！</p>'+
-   '<button class="big" id="again2" style="background:#7a8f8b">想再練一場</button>';
-  $('again2').onclick=startDay;
+   '<button class="big" id="again2" style="background:#7a8f8b">想再練一場</button><button class="tool" id="home" style="width:100%;margin-top:10px;min-height:48px">🏠 回首頁（看每天的分數）</button>';
+  $('again2').onclick=startDay;$('home').onclick=function(){location.reload()};
 }
 $('start').onclick=function(){speak("Hi, Shark! Let's go!");setTimeout(startDay,900)};
-try{var b0=+localStorage.getItem('sharkBest')||0;if(b0)$('best').textContent='目前最高分：'+b0+' 分'}catch(e){}
+/* 每天的分數紀錄（存在這台 iPad 上）。刪除要輸入大人密碼（密碼改這裡） */
+var RESET_CODE='1966';
+function getLog(){try{var L=JSON.parse(localStorage.getItem('sharkLog')||'[]');return Array.isArray(L)?L:[]}catch(e){return[]}}
+function setLog(L){try{localStorage.setItem('sharkLog',JSON.stringify(L));localStorage.removeItem('sharkBest')}catch(e){}}
+function bestScore(){var b=0;getLog().forEach(function(x){if(x.s>b)b=x.s});return b}
+function showBest(){var b=bestScore();$('best').textContent=b?'目前最高分：'+b+' 分':''}
+(function(){
+  try{var old=+localStorage.getItem('sharkBest')||0;if(old&&!getLog().length)setLog([{t:0,s:old}])}catch(e){}
+  showBest();
+  var open=false,admin=false;
+  function two(n){return(n<10?'0':'')+n}
+  function draw(){
+    var h=$('hist'),L=getLog();
+    if(!L.length){h.innerHTML='<p class="note">還沒有紀錄，玩完一場就會出現喔！</p>';return}
+    var days={},order=[];
+    L.forEach(function(x,k){var d=new Date(x.t),key=x.t?(d.getMonth()+1)+'/'+d.getDate()+'（週'+'日一二三四五六'[d.getDay()]+'）':'以前的最高分';
+      if(!days[key]){days[key]=[];order.push(key)}days[key].push({k:k,x:x,tm:x.t?two(d.getHours())+':'+two(d.getMinutes()):''})});
+    var o='';order.reverse().forEach(function(key){var a=days[key],top=0;a.forEach(function(e){if(e.x.s>top)top=e.x.s});
+      o+='<div style="margin-top:10px;padding:8px 12px;border-radius:12px;background:light-dark(#f3f7f6,#1f2a28)"><b>'+key+'</b>　玩了 '+a.length+' 場，最高 <b>'+top+'</b> 分';
+      a.forEach(function(e){o+='<div style="display:flex;justify-content:space-between;align-items:center;font-size:15px;margin-top:4px"><span>'+(e.tm||'—')+'　'+e.x.s+' 分</span>'+
+        (admin?'<button class="tool" data-del="'+e.k+'" style="min-height:34px;padding:2px 12px;font-size:14px">🗑 刪除</button>':'')+'</div>'});
+      o+='</div>'});
+    o+=admin?'<p style="font-size:14px;margin-top:8px">按 🗑 刪掉你測試的那幾場。<button class="tool" id="adminOff" style="min-height:34px;font-size:14px">完成</button></p>'
+            :'<p style="text-align:right;margin:8px 0 0"><button id="adminOn" style="background:none;border:0;color:var(--soft);font-size:13px;text-decoration:underline">刪除紀錄（大人用）</button></p><div id="pw"></div>';
+    h.innerHTML=o;
+    var bs=h.querySelectorAll('[data-del]');for(var i=0;i<bs.length;i++)bs[i].onclick=function(){var k=+this.getAttribute('data-del'),L2=getLog();L2.splice(k,1);setLog(L2);showBest();draw()};
+    if(admin)$('adminOff').onclick=function(){admin=false;draw()};
+    else $('adminOn').onclick=function(){
+      $('pw').innerHTML='<div style="text-align:right;font-size:14px"><input id="rcode" type="password" inputmode="numeric" maxlength="8" placeholder="大人密碼" style="width:110px;font-size:16px;padding:6px 8px;border-radius:10px;border:2px solid #ccc"> <button class="tool" id="rok" style="min-height:34px;font-size:14px">確定</button> <span id="rmsg" style="color:#d9534f"></span></div>';
+      $('rok').onclick=function(){if($('rcode').value===RESET_CODE){admin=true;draw()}else{$('rmsg').textContent='密碼不對';$('rcode').value=''}}};
+  }
+  $('histBtn').onclick=function(){open=!open;$('hist').style.display=open?'block':'none';$('histBtn').textContent=open?'📅 收起分數紀錄':'📅 看每天的分數';if(open)draw()};
+})();
 }
 </script>
 </body>
