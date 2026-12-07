@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shark 英文投籃賽</title>
+<meta name="claude:search" content="A basketball-themed English review game for a young learner. Each round has ten short questions: listen to an English sentence, pick the right answer, and every correct answer shoots a ball into the hoop. Covers greetings, colors, classroom objects, classroom commands and my/his/her/their, plus pattern puzzles on is/are and this/these.">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 輕鬆、像比賽，不像考試
+   IDEA: 體育館的計分板和球場
+   PICTURE: 上方是籃框和球，答對就投進
+   COLOUR and TYPE: 球場青綠＋橘色籃球＋奶油白線條；Baloo 2 圓胖字
+   LAYOUT: 計分板 → 球場 → 題目卡 → 大按鈕，單欄，平板直拿最好用 */
+:root{color-scheme:light dark;--bg:light-dark(#0e6a64,#08302d);--court:light-dark(#128077,#0c4a45);--line:#fff3d6;--ball:#f2711c;--card:light-dark(#fffaf0,#16211f);--ink:light-dark(#1c2624,#eef3ef);--soft:light-dark(#5d6b68,#a9b8b4);--ok:#2e9e4f;--no:#d64545}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Baloo 2","PingFang TC","Microsoft JhengHei",sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+.wrap{max-width:760px;margin:0 auto;padding:14px max(4vw,12px) 40px}
+button{font:inherit;cursor:pointer;border:0;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<style>
+.board{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#141414;color:#ffd84d;border-radius:14px;padding:8px 16px;border:3px solid #3a3a3a}
+.board h1{margin:0;font-size:20px;color:#fff;font-weight:800;line-height:1.1}
+.board .pts{font-size:34px;font-weight:800;letter-spacing:2px;line-height:1}
+.board small{display:block;font-size:13px;color:#bbb}
+</style>
+<div class="board">
+  <h1>Shark 英文投籃賽 🦈<small id="qnum">準備開打</small></h1>
+  <div style="text-align:right"><small>得分</small><span class="pts" id="score">00</span></div>
+</div>
+
+<style>
+.court{position:relative;height:210px;margin-top:12px;border-radius:16px;background:var(--court);overflow:hidden;border:3px solid var(--line)}
+.court svg{position:absolute;inset:0;width:100%;height:100%}
+.ballx{position:absolute;left:14%;bottom:14px;width:46px;height:46px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffb27a,var(--ball) 55%,#b8480a);box-shadow:inset 0 0 0 2px #7a2e05;z-index:2}
+.ballx::before,.ballx::after{content:"";position:absolute;inset:0;border-radius:50%}
+.ballx::before{border-left:2px solid #7a2e05;border-right:2px solid #7a2e05;inset:0 12px}
+.ballx::after{border-top:2px solid #7a2e05;top:50%;inset-inline:0;height:0;border-radius:0}
+.ballx.in{animation:shoot .9s ease-in-out forwards}
+.ballx.miss{animation:miss .9s ease-in-out forwards}
+@keyframes shoot{0%{left:14%;bottom:14px}50%{left:52%;bottom:175px}78%{left:74.5%;bottom:128px}100%{left:74.5%;bottom:30px}}
+@keyframes miss{0%{left:14%;bottom:14px}50%{left:50%;bottom:170px}75%{left:70%;bottom:138px}88%{left:62%;bottom:150px}100%{left:55%;bottom:14px}}
+.shout{position:absolute;left:0;right:0;top:18px;text-align:center;font-size:34px;font-weight:800;color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.3);opacity:0;transition:opacity .2s;z-index:3}
+.shout.on{opacity:1}
+</style>
+<div class="court" id="court">
+  <svg viewBox="0 0 400 210" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0 196 H400" stroke="#fff3d6" stroke-width="3" opacity=".7"/>
+    <path d="M250 196 A60 60 0 0 1 370 196" fill="none" stroke="#fff3d6" stroke-width="3" opacity=".5"/>
+    <rect x="360" y="22" width="8" height="174" fill="#c9c2b0"/>
+    <rect x="330" y="28" width="56" height="44" rx="3" fill="#fffaf0" stroke="#333" stroke-width="2"/>
+    <rect x="345" y="44" width="24" height="18" fill="none" stroke="#d64545" stroke-width="2"/>
+    <rect x="286" y="68" width="50" height="5" rx="2" fill="#e0441b"/>
+    <path d="M289 73 L296 98 M299 73 L302 98 M311 73 L311 98 M323 73 L320 98 M333 73 L326 98 M292 84 H331" stroke="#fff" stroke-width="1.6" fill="none" opacity=".9"/>
+  </svg>
+  <div class="ballx" id="ball"></div>
+  <div class="shout" id="shout"></div>
+</div>
+
+<style>
+.card{margin-top:14px;background:var(--card);border-radius:18px;padding:18px;box-shadow:0 6px 0 rgba(0,0,0,.18)}
+.tag{display:inline-block;font-size:14px;font-weight:700;background:#ffe6cf;color:#9a3d06;border-radius:99px;padding:2px 12px}
+.ask{font-size:24px;font-weight:700;margin:8px 0 4px;line-height:1.25}
+.eng{font-size:26px;font-weight:800;color:var(--ball);min-height:1.3em;margin:4px 0}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 6px}
+.tool{background:#ffe6cf;color:#7a2e05;border-radius:12px;min-height:48px;padding:6px 16px;font-weight:700;font-size:18px}
+.opts{display:grid;gap:10px;margin-top:10px}
+.opts.pics{grid-template-columns:repeat(3,minmax(0,1fr))}
+.opt{background:light-dark(#fff,#22302d);border:3px solid light-dark(#e6dccb,#33433f);border-radius:16px;min-height:64px;padding:10px 14px;text-align:left;font-size:21px;font-weight:700;line-height:1.25}
+.opt small{display:block;font-size:15px;font-weight:500;color:var(--soft)}
+.opt.pic{text-align:center;font-size:48px;min-height:96px}
+.opt.pic .sw{display:inline-block;width:62px;height:62px;border-radius:50%;border:3px solid rgba(0,0,0,.25)}
+.opt.ok{border-color:var(--ok);background:light-dark(#e3f6e8,#173a24)}
+.opt.no{border-color:var(--no);opacity:.45;animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.hint{margin-top:12px;font-size:17px;background:light-dark(#fff3d6,#2a2716);border-radius:12px;padding:10px 14px;display:none}
+.hint.on{display:block}
+.next{margin-top:14px;width:100%;min-height:58px;border-radius:16px;background:var(--ball);color:#fff;font-size:22px;font-weight:800;display:none}
+.next.on{display:block}
+.big{width:100%;min-height:70px;border-radius:18px;background:var(--ball);color:#fff;font-size:26px;font-weight:800;margin-top:14px}
+.note{font-size:14px;color:var(--soft);margin-top:10px}
+button:focus-visible{outline:3px solid #ffd84d;outline-offset:2px}
+</style>
+<style>
+.step{display:flex;gap:6px;margin:4px 0 8px}
+.step span{flex:1;height:8px;border-radius:99px;background:light-dark(#eadfcc,#33433f)}
+.step span.on{background:var(--ball)}
+.cnt{font-size:22px;font-weight:800;text-align:center;margin:10px 0}
+.dots{text-align:center;font-size:30px;letter-spacing:6px}
+.heard{text-align:center;color:var(--soft);font-size:16px;min-height:1.4em}
+.mic{width:100%;min-height:72px;border-radius:18px;background:var(--ok);color:#fff;font-size:24px;font-weight:800;margin-top:8px}
+</style>
+<div class="card" id="card">
+  <div class="ask">Hi, Shark! 🦈🏀</div>
+  <p style="margin:6px 0">今天投 5 球。每一球三步：<br>① 選出空格的字　② 選出中文意思　③ 跟著念 5 遍，念得好就加分<br>5 球投完，最後考 5 個單字。</p>
+  <p style="margin:6px 0">選錯沒關係，換一個再選就好。</p>
+  <button class="big" id="start">開始比賽</button>
+  <p class="note" id="best"></p>
+</div>
+
+<script>
+{
+var S=[
+ {en:"What's your ___?",a:"name",w:["grade","color"],zh:"你叫什麼名字？",v:["name","名字"]},
+ {en:"How old are you? I'm ___.",a:"nine",w:["ninth","fine"],zh:"你幾歲？我九歲。",v:["nine","九"]},
+ {en:"How are you? I'm ___, thanks.",a:"fine",w:["nine","red"],zh:"你好嗎？我很好，謝謝。",v:["fine","很好"]},
+ {en:"What ___ are you in?",a:"grade",w:["name","color"],zh:"你幾年級？",v:["grade","年級"]},
+ {en:"I'm in the ___ grade.",a:"fourth",w:["four","fine"],zh:"我四年級。",v:["fourth","第四"]},
+ {en:"Open your ___, please.",a:"mouth",w:["ruler","ball"],zh:"請張開你的嘴巴。",v:["mouth","嘴巴"]},
+ {pic:"📕",en:"Take out your ___.",a:"book",w:["dog","door"],zh:"拿出你的書。",v:["book","書"]},
+ {en:"Touch the ___.",a:"screen",w:["name","grade"],zh:"摸螢幕。",v:["screen","螢幕"]},
+ {pic:"🚪",en:"Close the ___.",a:"door",w:["grade","nine"],zh:"關上門。",v:["door","門"]},
+ {pic:"🏀",en:"Hit the ___.",a:"ball",w:["name","fine"],zh:"打球。",v:["ball","球"]},
+ {en:"What color ___ it?",a:"is",w:["are","am"],zh:"它是什麼顏色？",v:["color","顏色"]},
+ {pic:"✏️🔴",en:"The pencil is ___.",a:"red",w:["blue","green"],zh:"鉛筆是紅色的。",v:["red","紅色"]},
+ {pic:"✂️",en:"What color ___ the scissors?",a:"are",w:["is","am"],zh:"剪刀是什麼顏色？",v:["scissors","剪刀"]},
+ {pic:"📏🟡",en:"The ruler is ___.",a:"yellow",w:["purple","pink"],zh:"尺是黃色的。",v:["ruler","尺"]},
+ {pic:"🖍️🖍️🖍️",en:"They ___ crayons.",a:"are",w:["is","am"],zh:"它們是蠟筆。",v:["crayon","蠟筆"]},
+ {pic:"👉📕📕",en:"What are ___?",a:"these",w:["this","he"],zh:"這些是什麼？",v:["these","這些"]},
+ {pic:"🖊️🔵",en:"My pen is ___.",a:"blue",w:["pink","orange"],zh:"我的原子筆是藍色的。",v:["pen","原子筆"]},
+ {pic:"🎒🟢",en:"My bag is ___.",a:"green",w:["white","black"],zh:"我的書包是綠色的。",v:["bag","書包"]},
+ {pic:"👦⚽",en:"That's ___ ball.",a:"his",w:["her","their"],zh:"那是他的球。",v:["his","他的"]},
+ {pic:"👧👒",en:"This is ___ hat.",a:"her",w:["his","their"],zh:"這是她的帽子。",v:["hat","帽子"]},
+ {pic:"🙋🙋‍♂️🚲🚲",en:"These are ___ bikes.",a:"our",w:["his","her"],zh:"這些是我們的腳踏車。",v:["bike","腳踏車"]},
+ {pic:"👨‍👩🐶",en:"That's ___ dog.",a:"their",w:["her","my"],zh:"那是他們的狗。",v:["dog","狗"]},
+ {pic:"⌚",en:"Is this your ___?",a:"watch",w:["dog","door"],zh:"這是你的手錶嗎？",v:["watch","手錶"]},
+ {pic:"📕📕",en:"Are these your books? Yes, they ___.",a:"are",w:["is","am"],zh:"這些是你的書嗎？是的，它們是。",v:["they","它們"]}
+];
+var NICE=['Swish!','Nice shot!','Great job!','Yes!'];
+var $=function(id){return document.getElementById(id)};
+var day,cur,score,voice=null,ac=null,Rec=window.SpeechRecognition||window.webkitSpeechRecognition,micOff=!Rec;
+
+function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function full(q){return q.en.replace('___',q.a)}
+function loadVoice(){try{var vs=speechSynthesis.getVoices();voice=vs.filter(function(v){return /^en[-_]US/i.test(v.lang)})[0]||vs.filter(function(v){return /^en/i.test(v.lang)})[0]||null}catch(e){}}
+try{loadVoice();speechSynthesis.onvoiceschanged=loadVoice}catch(e){}
+function speak(text,slow,done){
+  try{speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(text.replace(/___/g,'blank'));u.lang='en-US';if(voice)u.voice=voice;u.rate=slow?0.55:0.8;
+    if(done)u.onend=done;speechSynthesis.speak(u)}catch(e){if(done)done()}
+}
+function beep(good){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();(good?[660,880]:[300,220]).forEach(function(f,i){var o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.type='triangle';g.gain.value=.12;o.connect(g);g.connect(ac.destination);o.start(ac.currentTime+i*.12);o.stop(ac.currentTime+i*.12+.11)})}catch(e){}}
+function shout(t){var sh=$('shout');sh.textContent=t;sh.className='shout on';setTimeout(function(){sh.className='shout'},1300)}
+function showScore(){$('score').textContent=(score<10?'0':'')+score}
+function steps(n){var h='<div class="step">';for(var i=1;i<=3;i++)h+='<span class="'+(i<=n?'on':'')+'"></span>';return h+'</div>'}
+function head(n,title){var q=day[cur];return steps(n)+'<span class="tag">第 '+(cur+1)+' 球・第 '+n+' 步</span>'+(q.pic?'<div style="font-size:40px;margin-top:6px">'+q.pic+'</div>':'')+'<div class="ask">'+title+'</div>'}
+function tools(){return'<div class="tools"><button class="tool" id="again">🔊 再聽</button><button class="tool" id="slow">🐢 慢慢聽</button></div>'}
+function bindTools(t){$('again').onclick=function(){speak(t)};$('slow').onclick=function(){speak(t,true)}}
+function choices(id,list,onOk){
+  var bs=$(id).querySelectorAll('.opt');
+  for(var i=0;i<bs.length;i++)(function(b,c){b.onclick=function(){
+    if(b.disabled)return;
+    if(c.ok){for(var k=0;k<bs.length;k++)bs[k].disabled=true;b.className+=' ok';beep(true);onOk(b.getAttribute('data-n')==='1')}
+    else{b.disabled=true;b.className+=' no';beep(false);b.setAttribute('data-x','1');for(var k=0;k<bs.length;k++)bs[k].setAttribute('data-n','2')}
+  }})(bs[i],list[i]);
+}
+function optHtml(id,list){return'<div class="opts" id="'+id+'">'+list.map(function(c){return'<button class="opt" data-n="1">'+esc(c.t)+'</button>'}).join('')+'</div>'}
+
+function startDay(){day=shuffle(S).slice(0,5);cur=0;score=0;showScore();step1()}
+
+/* 第 1 步：選填 */
+function step1(){
+  var q=day[cur];$('qnum').textContent='第 '+(cur+1)+' 球 / 5';$('ball').className='ballx';
+  var list=shuffle([{t:q.a,ok:true}].concat(q.w.map(function(w){return{t:w,ok:false}})));
+  $('card').innerHTML=head(1,'空格要填哪一個？')+'<div class="eng" id="eng">'+esc(q.en)+'</div>'+tools()+optHtml('o1',list)+'<div class="hint" id="hint"></div>';
+  bindTools(q.en);speak(q.en);
+  choices('o1',list,function(first){score+=first?2:1;showScore();$('eng').textContent=full(q);speak(full(q),false,null);setTimeout(step2,1400)});
+}
+/* 第 2 步：中文意思 */
+function step2(){
+  var q=day[cur];var other=shuffle(S.filter(function(x){return x!==q}))[0];
+  var list=shuffle([{t:q.zh,ok:true},{t:other.zh,ok:false}]);
+  $('card').innerHTML=head(2,'這句英文是什麼意思？')+'<div class="eng">'+esc(full(q))+'</div>'+tools()+optHtml('o2',list);
+  bindTools(full(q));
+  choices('o2',list,function(first){if(first){score+=1;showScore()}setTimeout(step3,900)});
+}
+/* 第 3 步：跟著念 5 遍（念得好就加分，念不好就陪他再念） */
+function step3(){
+  var q=day[cur],t=full(q),n=0,marks=[],msg='';
+  function draw(){
+    var d='';for(var i=0;i<5;i++)d+=i<n?(marks[i]?'🏀':'🟠'):'⚪';
+    $('card').innerHTML=head(3,'跟著我念，一共念 5 遍！')+'<div class="eng">'+esc(t)+'</div><div style="color:var(--soft)">'+esc(q.zh)+'</div>'+tools()+
+      '<div class="dots">'+d+'</div><div class="cnt">第 '+Math.min(n+1,5)+' 遍</div>'+
+      (micOff?'<p style="margin:4px 0 6px;font-size:16px">① 點下面的框框　② 按鍵盤上的 🎤　③ 念出這句英文</p><input id="dict" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="點這裡，再按鍵盤的 🎤 念" style="width:100%;min-height:60px;font-size:20px;border-radius:14px;border:3px solid var(--ok);padding:8px 14px;background:var(--card);color:var(--ink)">':'')+
+      '<div class="hint on" id="heard" style="'+(msg?'':'display:none')+'">'+msg+'</div>'+
+      (micOff?'<button class="mic" id="say">✔️ 念好了</button><button class="tool" id="adult" style="margin-top:10px;min-height:44px;font-size:15px">大人聽過了，念得很好</button>'
+             :'<button class="mic" id="say">🎤 換我念</button>');
+    bindTools(t);
+    if(micOff){
+      var inp=$('dict');
+      inp.oninput=function(){if(match(t,inp.value)>=0.6){inp.blur();judge(inp.value)}};
+      $('say').onclick=function(){judge(inp.value)};
+      $('adult').onclick=function(){judge(t)};
+    }else $('say').onclick=listen;
+  }
+  function judge(heard){
+    if(n>=5)return;
+    var good=match(t,heard)>=0.6;marks[n]=good;n++;
+    if(good){
+      score+=1;showScore();beep(true);shout(['Great! +1','Wonderful! +1','Super! +1','Nice! +1'][Math.floor(Math.random()*4)]);
+      msg='🌟 念得很棒！加 1 分';
+    }else{
+      var miss=missed(t,heard);
+      msg=(heard?'我聽到：「'+esc(heard)+'」<br>':'')+'沒關係，我陪你再念一次 💪'+(miss.length?'<br>注意這幾個字：<b>'+esc(miss.join('、'))+'</b>':'');
+    }
+    if(n>=5){setTimeout(done,good?900:600);draw();return}
+    draw();
+    if(good)setTimeout(function(){speak(t)},900);else speak(t,true);
+  }
+  function listen(){
+    var r;try{r=new Rec()}catch(e){micOff=true;draw();return}
+    r.lang='en-US';r.interimResults=false;r.maxAlternatives=3;
+    $('say').textContent='👂 我在聽…';$('say').disabled=true;
+    r.onresult=function(e){var best=0,heard='';for(var i=0;i<e.results[0].length;i++){var h=e.results[0][i].transcript;var m=match(t,h);if(m>=best){best=m;heard=h}}judge(heard)};
+    r.onerror=function(e){if(e.error==='not-allowed'||e.error==='service-not-allowed'||e.error==='audio-capture'){micOff=true;draw()}else{$('say').disabled=false;$('say').textContent='🎤 沒聽到，再念一次'}};
+    try{speechSynthesis.cancel();r.start()}catch(e){micOff=true;draw()}
+  }
+  function done(){
+    var good=marks.filter(Boolean).length;
+    var b=$('ball');b.className='ballx';void b.offsetWidth;b.className='ballx in';
+    score+=2;showScore();shout(NICE[Math.floor(Math.random()*NICE.length)]);
+    $('card').innerHTML=head(3,'5 遍念完，投進了！🏀')+'<div class="eng">'+esc(t)+'</div>'+
+      '<p style="font-size:18px">念得很棒的有 <b>'+good+'</b> 遍'+(good>=3?'，太厲害了！🦈':good>=1?'，越念越好了！':'，你很努力，明天會更順！')+'</p>'+
+      '<button class="next on" id="next">'+(cur<4?'下一球 ▶':'最後：單字小考 ✏️')+'</button>';
+    $('next').onclick=function(){cur++;if(cur<5)step1();else quiz(0)};
+  }
+  draw();speak(t);
+}
+function missed(a,b){
+  function w(x){return x.toLowerCase().replace(/[^a-z' ]/g,' ').split(/\s+/).filter(Boolean)}
+  var B=w(b);return w(a).filter(function(x){return B.indexOf(x)<0})
+}
+function match(a,b){
+  function w(x){return x.toLowerCase().replace(/[^a-z' ]/g,' ').split(/\s+/).filter(Boolean)}
+  var A=w(a),B=w(b),hit=0;A.forEach(function(x){if(B.indexOf(x)>-1)hit++});return A.length?hit/A.length:0
+}
+/* 最後：考這 5 句的單字 */
+function quiz(i){
+  if(i>=5)return finish();
+  var v=day[i].v;$('qnum').textContent='單字小考 '+(i+1)+' / 5';
+  var others=shuffle(S.filter(function(x){return x.v[0]!==v[0]})).slice(0,2).map(function(x){return{t:x.v[0],ok:false}});
+  var list=shuffle([{t:v[0],ok:true}].concat(others));
+  $('card').innerHTML='<span class="tag">單字小考 '+(i+1)+' / 5</span><div class="ask">「'+esc(v[1])+'」的英文是哪一個？</div>'+optHtml('o4',list)+'<div class="hint" id="hint"></div>';
+  choices('o4',list,function(first){if(first){score+=1;showScore()}speak(v[0]);shout(v[0]+'!');setTimeout(function(){quiz(i+1)},1300)});
+}
+function finish(){
+  var best=0;try{best=+localStorage.getItem('sharkBest')||0;if(score>best)localStorage.setItem('sharkBest',score)}catch(e){}
+  var stars=score>=40?'⭐⭐⭐':score>=28?'⭐⭐':'⭐';
+  $('qnum').textContent='今天完成！';
+  $('card').innerHTML='<div class="ask" style="text-align:center;font-size:30px">🏆 '+score+' 分！</div><p style="text-align:center;font-size:40px;margin:4px 0">'+stars+'</p>'+
+   '<p style="text-align:center;margin:4px 0">'+(score>best&&best>0?'破紀錄了！之前最高 '+best+' 分':'Great game, Shark! 🦈')+'</p><p class="note" style="text-align:center">今天的 5 球打完了，明天再來！</p>'+
+   '<button class="big" id="again2" style="background:#7a8f8b">想再練一場</button>';
+  $('again2').onclick=startDay;
+}
+$('start').onclick=function(){speak("Hi, Shark! Let's go!");setTimeout(startDay,900)};
+try{var b0=+localStorage.getItem('sharkBest')||0;if(b0)$('best').textContent='目前最高分：'+b0+' 分'}catch(e){}
+}
+</script>
+</body>
+</html>
