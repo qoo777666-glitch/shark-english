@@ -32,7 +32,7 @@ button{font:inherit;cursor:pointer;border:0;color:inherit}
 </style>
 <div class="board">
   <h1>Shark 英文投籃賽 🦈<small id="qnum">準備開打</small></h1>
-  <div style="text-align:right"><small>得分</small><span class="pts" id="score">00</span></div>
+  <div style="text-align:right"><small>得分</small><span class="pts" id="score">0</span><small id="max"> / 100</small></div>
 </div>
 
 <style>
@@ -149,7 +149,9 @@ function speak(text,slow,done){
 }
 function beep(good){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.resume)ac.resume();(good?[660,880]:[300,220]).forEach(function(f,i){var o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.type='triangle';g.gain.value=.12;o.connect(g);g.connect(ac.destination);o.start(ac.currentTime+i*.12);o.stop(ac.currentTime+i*.12+.11)})}catch(e){}}
 function shout(t){var sh=$('shout');sh.textContent=t;sh.className='shout on';setTimeout(function(){sh.className='shout'},1300)}
-function showScore(){$('score').textContent=(score<10?'0':'')+score}
+var sc={a:0,b:0,c:0,d:0,e:0,f:0},MAX={a:5,b:5,c:25,d:15,e:50};
+function add(k,n){sc[k]+=n;score+=n}
+function showScore(){$('score').textContent=score}
 function steps(n){var h='<div class="step">';for(var i=1;i<=3;i++)h+='<span class="'+(i<=n?'on':'')+'"></span>';return h+'</div>'}
 function head(n,title){var q=day[cur];return steps(n)+'<span class="tag">第 '+(cur+1)+' 球・第 '+n+' 步</span>'+(q.pic?'<div style="font-size:40px;margin-top:6px">'+q.pic+'</div>':'')+'<div class="ask">'+title+'</div>'}
 function tools(){return'<div class="tools"><button class="tool" id="again">🔊 再聽</button><button class="tool" id="slow">🐢 慢慢聽</button></div>'}
@@ -164,7 +166,7 @@ function choices(id,list,onOk,onNo){
 }
 function optHtml(id,list){return'<div class="opts" id="'+id+'">'+list.map(function(c){return'<button class="opt" data-n="1">'+esc(c.t)+'</button>'}).join('')+'</div>'}
 
-function startDay(){day=pickDay();cur=0;score=0;showScore();step1()}
+function startDay(){day=pickDay();cur=0;score=0;sc={a:0,b:0,c:0,d:0,e:0,f:0};showScore();step1()}
 
 /* 第 1 步：選填 */
 function step1(){
@@ -172,7 +174,7 @@ function step1(){
   var list=shuffle([{t:q.a,ok:true}].concat(q.w.map(function(w){return{t:w,ok:false}})));
   $('card').innerHTML=head(1,'空格要填哪一個？')+'<div class="eng" id="eng">'+esc(q.en)+'</div>'+tools()+optHtml('o1',list)+'<div class="hint" id="hint"></div>';
   bindTools(q.en);speak(q.en);
-  choices('o1',list,function(first){if(first)score+=1;showScore();$('eng').textContent=full(q);speak(full(q),false,null);setTimeout(step2,1400)});
+  choices('o1',list,function(first){if(first)add('a',1);showScore();$('eng').textContent=full(q);speak(full(q),false,null);setTimeout(step2,1400)});
 }
 /* 第 2 步：中文意思 */
 function step2(){
@@ -180,7 +182,7 @@ function step2(){
   var list=shuffle([{t:q.zh,ok:true},{t:other.zh,ok:false}]);
   $('card').innerHTML=head(2,'這句英文是什麼意思？')+'<div class="eng">'+esc(full(q))+'</div>'+tools()+optHtml('o2',list);
   bindTools(full(q));
-  choices('o2',list,function(first){if(first){score+=1;showScore()}setTimeout(step3,900)});
+  choices('o2',list,function(first){if(first){add('b',1);showScore()}setTimeout(step3,900)});
 }
 /* 第 3 步：跟著念 5 遍（念得好就加分，念不好就陪他再念） */
 function step3(){
@@ -222,7 +224,7 @@ function step3(){
     if(n>=5)return;
     var good=match(t,heard)>=0.6;marks[n]=good;n++;
     if(good){
-      score+=1;showScore();beep(true);shout(['Great! +1','Wonderful! +1','Super! +1','Nice! +1'][Math.floor(Math.random()*4)]);
+      add('c',1);showScore();beep(true);shout(['Great! +1','Wonderful! +1','Super! +1','Nice! +1'][Math.floor(Math.random()*4)]);
       msg='🌟 念得很棒！加 1 分';
     }else{
       var miss=missed(t,heard);
@@ -286,7 +288,7 @@ function quiz(i){
   $('card').innerHTML='<span class="tag">單字挑戰 第一關・聽英文選中文 '+(i+1)+' / 5</span><div class="ask">聽一聽，這個字是什麼意思？</div>'+
     '<div class="eng" style="font-size:34px">'+esc(v[0])+'</div><div class="tools"><button class="tool" id="again">🔊 再聽</button><button class="tool" id="slow">🐢 慢慢聽</button></div>'+optHtml('o4',list)+'<div class="hint" id="hint"></div>';
   bindTools(v[0]);speak(v[0]);
-  choices('o4',list,function(first){day[i].ok1=first;if(first){score+=3;showScore()}shout(first?v[0]+'! +3':v[0]+'!');speak(v[0]);setTimeout(function(){quiz(i+1)},1300)},
+  choices('o4',list,function(first){day[i].ok1=first;if(first){add('d',3);showScore()}shout(first?v[0]+'! +3':v[0]+'!');speak(v[0]);setTimeout(function(){quiz(i+1)},1300)},
     function(b){var c=day[i].c.filter(function(x){return x[1]===b.textContent})[0];var h=$('hint');if(c&&h){h.innerHTML='「'+esc(c[1])+'」是 <b>'+esc(c[0])+'</b>，跟 <b>'+esc(v[0])+'</b> 很像對不對？再聽一次 👂';h.className='hint on';speak(v[0],true)}});
 }
 function spell(i){
@@ -302,7 +304,7 @@ function spell(i){
   function check(){
     var a=inp.value.trim().toLowerCase().replace(/\s+/g,'');if(!a){hint('先在框框裡拼拼看喔 ✏️');return}
     if(a===w.toLowerCase()){
-      if(!copy){day[i].ok2=tries===0;score+=tries===0?10:5;showScore();beep(true);shout(tries===0?'Perfect! +10':'Good! +5')}else beep(true);
+      if(!copy){day[i].ok2=tries===0;add('e',tries===0?10:5);showScore();beep(true);shout(tries===0?'Perfect! +10':'Good! +5')}else beep(true);
       $('slots').textContent=w.split('').join(' ');inp.disabled=true;$('go').disabled=true;
       hint(copy?'🌟 抄對了！下次自己拼一定沒問題':'🌟 拼對了！'+w.toUpperCase().split('').join('-'));speak(w);
       setTimeout(function(){spell(i+1)},1600);return}
@@ -362,13 +364,18 @@ function review(){
   }
   one();
 }
+function brk(){
+  var rows=[['① 選空格','a'],['② 選中文','b'],['③ 跟著念','c'],['單字 第一關・聽英文選中文','d'],['單字 第二關・拼字','e']],o='<table style="width:100%;font-size:16px;margin:6px 0;border-collapse:collapse">';
+  rows.forEach(function(r){o+='<tr><td style="padding:3px 0">'+r[0]+'</td><td style="text-align:right;white-space:nowrap"><b>'+sc[r[1]]+'</b> / '+MAX[r[1]]+'</td></tr>'});
+  if(sc.f)o+='<tr><td style="padding:3px 0">🎉 學會單字獎勵</td><td style="text-align:right"><b>+'+sc.f+'</b></td></tr>';
+  return o+'</table>'}
 function finish(){
   /* 單字進度：兩關都一次就對，今天這個字才算「過」；連續 3 天過就學會了 */
   var P=getP(),t=today(),yd=yday(),rep='';
   day.forEach(function(q){var w=q.a,p=P[w]||{st:0,n:0},ok=q.ok1&&q.ok2;p.n=(q.n||0)+1;
     if(p.done){if(ok)rep+='<div>✅ <b>'+esc(w)+'</b> 早就學會了，複習也全對！</div>';P[w]=p;return}
     if(ok){if(p.last===t&&p.ok){}else{p.st=(p.last===yd&&p.ok)?(p.st||0)+1:1}p.last=t;p.ok=true;
-      if(p.st>=PASS_DAYS){p.done=true;score+=MASTER_BONUS;rep+='<div>🎉 <b>'+esc(w)+'</b> 連續 '+PASS_DAYS+' 天都過了，學會了！+'+MASTER_BONUS+'</div>'}
+      if(p.st>=PASS_DAYS){p.done=true;add('f',MASTER_BONUS);rep+='<div>🎉 <b>'+esc(w)+'</b> 連續 '+PASS_DAYS+' 天都過了，學會了！+'+MASTER_BONUS+'</div>'}
       else rep+='<div>🔥 <b>'+esc(w)+'</b> 連續第 '+p.st+' 天過關，'+(PASS_DAYS-p.st===1?'明天再過就學會了！':'還差 '+(PASS_DAYS-p.st)+' 天')+'</div>'}
     else{p.st=0;p.last=t;p.ok=false;rep+='<div>💪 <b>'+esc(w)+'</b> 明天換個句子再挑戰一次</div>'}
     P[w]=p});
@@ -376,7 +383,7 @@ function finish(){
   var best=bestScore();var L=getLog();L.push({t:Date.now(),s:score});setLog(L);
   var stars=score>=85?'⭐⭐⭐':score>=65?'⭐⭐':'⭐';
   $('qnum').textContent='今天完成！';
-  $('card').innerHTML='<div class="ask" style="text-align:center;font-size:30px">🏆 '+score+' 分！</div><p style="text-align:center;font-size:40px;margin:4px 0">'+stars+'</p>'+
+  $('card').innerHTML='<div class="ask" style="text-align:center;font-size:30px">🏆 '+score+' 分 <span style="font-size:20px;color:var(--soft)">/ 滿分 100'+(sc.f?'（+學會獎勵）':'')+'</span></div>'+brk()+'<p style="text-align:center;font-size:40px;margin:4px 0">'+stars+'</p>'+
    '<p style="text-align:center;margin:4px 0">'+(score>best&&best>0?'破紀錄了！之前最高 '+best+' 分':'Great game, Shark! 🦈')+'</p><div style="margin:10px 0;padding:10px 14px;border-radius:12px;background:light-dark(#f3f7f6,#1f2a28);font-size:16px;line-height:1.7">'+rep+'<div style="margin-top:6px">📚 已經學會 <b>'+masteredCount()+'</b> 個單字</div></div><p class="note" style="text-align:center">今天的 5 球打完了，明天再來！</p>'+
    '<button class="big" id="again2" style="background:#7a8f8b">想再練一場</button><button class="tool" id="home" style="width:100%;margin-top:10px;min-height:48px">🏠 回首頁（看每天的分數）</button>';
   $('again2').onclick=startDay;$('home').onclick=function(){location.reload()};
