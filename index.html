@@ -131,7 +131,7 @@ function pickDay(){
   A.sort(function(x,y){return streak(P[y.v])-streak(P[x.v])});
   var pick=A.concat(B,C,shuffle(D)).slice(0,5);
   return shuffle(pick).map(function(x){var p=P[x.v]||{},n=p.n||0,y=x.s[n%x.s.length];
-    return{pic:y[0],en:y[1],zh:y[2],a:x.v,w:x.c.map(function(c){return c[0]}),v:[x.v,x.zh],c:x.c,n:n}});
+    return{pic:y[0],en:y[1],zh:y[2],a:x.v,w:x.w||x.c.map(function(c){return c[0]}),v:[x.v,x.zh],c:x.c,n:n}});
 }
 
 var NICE=['Swish!','Nice shot!','Great job!','Yes!'];
