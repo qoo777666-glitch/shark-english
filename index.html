@@ -98,7 +98,7 @@ button:focus-visible{outline:3px solid #ffd84d;outline-offset:2px}
 </style>
 <div class="card" id="card">
   <div class="ask">Hi, Shark! 🦈🏀</div>
-  <p style="margin:6px 0">今天投 5 球。每一球三步：<br>① 選出空格的字　② 選出中文意思　③ 跟著念 5 遍，念得好就加分<br>5 球投完，先玩 3 題看圖加強區，最後是單字挑戰：先聽英文選中文，再看中文拼出英文！拼字分數最高喔！<br>同一個字連續 3 天都過關，就算學會了，還會加 20 分 🎉</p>
+  <p style="margin:6px 0">今天投 5 球。每一球三步：<br>① 選出空格的字　② 選出中文意思　③ 跟著念 5 遍，念得好就加分<br>每天先聽「今日一句」，5 球投完，先玩 3 題看圖加強區，最後是單字挑戰：先聽英文選中文，再看中文拼出英文！拼字分數最高喔！<br>同一個字連續 3 天都過關，就算學會了，還會加 20 分 🎉</p>
   <p style="margin:6px 0">選錯沒關係，換一個再選就好。</p>
   <button class="big" id="start">開始比賽</button>
   <p class="note" id="best"></p>
@@ -166,7 +166,7 @@ function choices(id,list,onOk,onNo){
 }
 function optHtml(id,list){return'<div class="opts" id="'+id+'">'+list.map(function(c){return'<button class="opt" data-n="1">'+esc(c.t)+'</button>'}).join('')+'</div>'}
 
-function startDay(){day=pickDay();cur=0;score=0;sc={a:0,b:0,c:0,d:0,e:0,f:0,g:0};showScore();step1()}
+function startDay(){day=pickDay();cur=0;score=0;sc={a:0,b:0,c:0,d:0,e:0,f:0,g:0};showScore();todayPhrase(step1)}
 
 /* 第 1 步：選填 */
 function step1(){
@@ -280,6 +280,30 @@ function match(a,b){
   function w(x){return x.replace(/[’‘`´]/g,"'").toLowerCase().replace(/[^a-z' ]/g,' ').split(/\s+/).filter(Boolean)}
   var A=w(a),B=w(b),hit=0;A.forEach(function(x){if(B.indexOf(x)>-1)hit++});return A.length?hit/A.length:0
 }
+/* 今日一句：每天開場先聽一句常用片語（教育部三年級），選中文、跟著念一次，不考拼字。答對 +2 彩蛋 */
+var PHR=[['🙂','How are you?','你好嗎？'],['😊','I\'m fine, thank you.','我很好，謝謝你。'],['🤝','Nice to meet you.','很高興認識你。'],['👋','See you.','再見囉。'],['🌙','Good night.','晚安。'],
+ ['🙋','What\'s your name?','你叫什麼名字？'],['🎂','How old are you?','你幾歲？'],['📕','What\'s this? It\'s a book.','這是什麼？它是一本書。'],['🎨','What color is it?','它是什麼顏色？'],
+ ['🙋‍♂️','Excuse me.','不好意思。'],['😊','You\'re welcome.','不客氣。'],['📖','Open your book.','打開你的書。'],['📕','Close your book.','闔上你的書。'],['🏃','Let\'s go!','我們走吧！']];
+function todayPhrase(then){
+  var st={i:0,d:''};try{st=JSON.parse(localStorage.getItem('sharkPhr')||'{"i":0,"d":""}')}catch(e){}
+  if(st.d&&st.d!==today()){st.i=(st.i+1)%PHR.length}st.d=today();try{localStorage.setItem('sharkPhr',JSON.stringify(st))}catch(e){}
+  var x=PHR[st.i%PHR.length],others=shuffle(PHR.filter(function(y){return y!==x})).slice(0,2);
+  var list=shuffle([{t:x[2],ok:true}].concat(others.map(function(y){return{t:y[2],ok:false}})));
+  $('qnum').textContent='今日一句';
+  $('card').innerHTML='<span class="tag">🌟 今日一句（答對 +2 彩蛋）</span><div class="ask">先聽聽看，這句是什麼意思？</div><div style="font-size:50px;text-align:center;margin:6px 0">'+x[0]+'</div>'+
+    '<div class="eng" style="font-size:30px">'+esc(x[1])+'</div><div class="tools"><button class="tool" id="again">🔊 再聽</button><button class="tool" id="slow">🐢 慢慢聽</button></div>'+optHtml('op',list)+'<div class="hint" id="hint"></div><div id="stage"></div>';
+  bindTools(x[1]);speak(x[1]);
+  function hint(t){var h=$('hint');h.innerHTML=t;h.className='hint on'}
+  choices('op',list,function(first){if(first){add('g',2);showScore();shout('+2 🌟')}hint((first?'答對了！':'就是「'+esc(x[2])+'」！')+'跟我念一次：');
+    var stg=$('stage');
+    function go(){stg.innerHTML='<button class="next on" id="pgo">開始投球 🏀</button>';$('pgo').onclick=then}
+    if(micOff){stg.innerHTML='<button class="mic" id="say">🗣️ 我跟著念好了</button>';$('say').onclick=go;return}
+    stg.innerHTML='<button class="mic" id="say" disabled>🔊 先聽我念…</button>';var b0=$('say'),on=false;
+    function ready(){if(on||b0!==$('say'))return;on=true;b0.disabled=false;b0.textContent='🎤 換我念一次';
+      b0.onclick=function(){b0.disabled=true;b0.textContent='👂 我在聽…';hearOnce(x[1],function(h){if(h&&match(x[1],h)>=0.6){beep(true);hint('🌟 念得很棒！')}else hint('有念出來就很棒！💪');go()})}}
+    speak(x[1],false,function(){setTimeout(ready,250)});setTimeout(ready,4500);
+  },function(){hint('再聽一次看看 👂');speak(x[1],true)});
+}
 /* 看圖加強區：5 句之後一定會出現，固定 3 題，專練他常錯的代名詞和複數。對了 +2 彩蛋，錯了不扣分 */
 var PRON=[['👧👧👧','They','are girls.','她們是女生。'],['🎸🎤🥁','They','are singers.','他們是歌手。'],['🦓🦓','They','are zebras.','牠們是斑馬。'],['🐦🐦','They','are birds.','牠們是鳥。'],
  ['🍎','It','is an apple.','它是一顆蘋果。'],['🐶','It','is a dog.','牠是一隻狗。'],['🎁','It','is a box.','它是一個盒子。'],
@@ -361,22 +385,22 @@ function quiz(i){
 function spell(i){
   if(i>=5)return review();
   var v=day[i].v,w=v[0],tries=0,copy=false;$('qnum').textContent='單字挑戰② '+(i+1)+' / 5';
-  function slots(got){var o='';for(var k=0;k<w.length;k++)o+=(got&&got[k]?got[k]:'_')+' ';return o.trim()}
+  function slots(got){var o='',wn=w.replace(/\s+/g,'');for(var k=0;k<wn.length;k++)o+=(got&&got[k]?got[k]:'_')+' ';return o.trim()}
   $('card').innerHTML='<span class="tag">單字挑戰 第二關・看中文拼英文 '+(i+1)+' / 5</span><div class="ask">「'+esc(v[1])+'」的英文怎麼拼？</div>'+
-    '<div class="eng" id="slots" style="font-size:30px;letter-spacing:2px">'+slots()+'</div><div style="color:var(--soft)">一共 '+w.length+' 個字母</div>'+
+    '<div class="eng" id="slots" style="font-size:30px;letter-spacing:2px">'+slots()+'</div><div style="color:var(--soft)">一共 '+w.replace(/\s+/g,'').length+' 個字母</div>'+
     '<input id="sp" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="點這裡，用鍵盤拼出來" style="width:100%;min-height:60px;font-size:24px;border-radius:14px;border:3px solid var(--ok);padding:8px 14px;margin-top:10px;background:var(--card);color:var(--ink)">'+
     '<div class="hint" id="hint"></div><button class="mic" id="go">✔️ 拼好了</button><div class="tools" style="margin-top:10px"><button class="tool" id="again">🔊 聽發音</button></div>';
   var inp=$('sp');$('again').onclick=function(){speak(w,true)};
   function hint(t){var h=$('hint');h.innerHTML=t;h.className='hint on'}
   function check(){
     var a=inp.value.replace(/[’‘`´]/g,"'").trim().toLowerCase().replace(/\s+/g,'');if(!a){hint('先在框框裡拼拼看喔 ✏️');return}
-    if(a===w.toLowerCase()){
+    if(a===w.toLowerCase().replace(/\s+/g,'')){
       if(!copy){day[i].ok2=tries===0;add('e',tries===0?10:5);showScore();beep(true);shout(tries===0?'Perfect! +10':'Good! +5')}else beep(true);
       $('slots').textContent=w.split('').join(' ');inp.disabled=true;$('go').disabled=true;
       hint(copy?'🌟 抄對了！下次自己拼一定沒問題':'🌟 拼對了！'+w.toUpperCase().split('').join('-'));speak(w);
       setTimeout(function(){spell(i+1)},1600);return}
     tries++;beep(false);
-    var got=w.split('').map(function(ch,k){return a[k]===ch.toLowerCase()?ch:null});
+    var wn=w.replace(/\s+/g,''),got=wn.split('').map(function(ch,k){return a[k]===ch.toLowerCase()?ch:null});
     if(copy){hint('差一點點！照著上面的字母，一個一個打 💪');return}
     if(tries===1){$('slots').textContent=slots(got);hint('有些字母對了（在上面）！聽一下發音，再拼一次 💪');speak(w,true);inp.value='';}
     else{copy=true;$('slots').textContent=w.split('').join(' ');hint('沒關係！答案是 <b>'+esc(w)+'</b>，跟著上面打一次，手就會記住了 ✏️');speak(w+'. '+w.split('').join(', ')+'. '+w,true);inp.value=''}
@@ -415,7 +439,7 @@ function review(){
       $('stage').innerHTML='<input id="sp" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="看著上面，拼一遍 ✏️" style="width:100%;min-height:60px;font-size:24px;border-radius:14px;border:3px solid var(--ok);padding:8px 14px;margin-top:10px;background:var(--card);color:var(--ink)"><button class="mic" id="go">✔️ 拼好了</button>';
       var inp=$('sp');
       function chk(){var a=inp.value.replace(/[’‘`´]/g,"'").trim().toLowerCase().replace(/\s+/g,'');
-        if(a===w.toLowerCase()){beep(true);hint('🌟 拼得好！'+esc(w.toUpperCase().split('').join('-')));$('go').disabled=true;inp.disabled=true;speak(w);k++;setTimeout(one,1300)}
+        if(a===w.toLowerCase().replace(/\s+/g,'')){beep(true);hint('🌟 拼得好！'+esc(w.toUpperCase().split('').join('-')));$('go').disabled=true;inp.disabled=true;speak(w);k++;setTimeout(one,1300)}
         else{hint('差一點點，照著上面的字母一個一個打就好 💪');inp.value=''}}
       $('go').onclick=chk;inp.onkeydown=function(e){if(e.key==='Enter')chk()};
     }
@@ -434,7 +458,7 @@ function review(){
 function brk(){
   var rows=[['① 選空格','a'],['② 選中文','b'],['③ 跟著念','c'],['單字 第一關・聽英文選中文','d'],['單字 第二關・拼字','e']],o='<table style="width:100%;font-size:16px;margin:6px 0;border-collapse:collapse">';
   rows.forEach(function(r){o+='<tr><td style="padding:3px 0">'+r[0]+'</td><td style="text-align:right;white-space:nowrap"><b>'+sc[r[1]]+'</b> / '+MAX[r[1]]+'</td></tr>'});
-  if(sc.g)o+='<tr><td style="padding:3px 0">🌟 看圖加強區彩蛋</td><td style="text-align:right"><b>+'+sc.g+'</b></td></tr>';
+  if(sc.g)o+='<tr><td style="padding:3px 0">🌟 彩蛋（今日一句、看圖加強區）</td><td style="text-align:right"><b>+'+sc.g+'</b></td></tr>';
   if(sc.f)o+='<tr><td style="padding:3px 0">🎉 學會單字獎勵</td><td style="text-align:right"><b>+'+sc.f+'</b></td></tr>';
   return o+'</table>'}
 function finish(){
