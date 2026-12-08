@@ -285,11 +285,25 @@ var PRON=[['👧👧👧','They','are girls.','她們是女生。'],['🎸🎤�
  ['🍎','It','is an apple.','它是一顆蘋果。'],['🐶','It','is a dog.','牠是一隻狗。'],['🎁','It','is a box.','它是一個盒子。'],
  ['👦','He','is a boy.','他是男生。'],['🤴','He','is a king.','他是國王。'],['👧','She','is a girl.','她是女生。'],['👸','She','is a queen.','她是皇后。'],
  ['🙋‍♂️🙋（我和朋友）','We','are friends.','我們是朋友。'],['🙋‍♂️🙋（我和同學）','We','are students.','我們是學生。']];
+var BE=[['👧👧','They','are','girls.','她們是女生。'],['🦓🦓','They','are','zebras.','牠們是斑馬。'],['🙋‍♂️🙋','We','are','friends.','我們是朋友。'],['👉','You','are','a teacher.','你是老師。'],
+ ['👦','He','is','a boy.','他是男生。'],['👸','She','is','a queen.','她是皇后。'],['🐶','It','is','a dog.','牠是一隻狗。'],['✏️🔴','The pencil','is','red.','鉛筆是紅色的。'],['✂️','The scissors','are','green.','剪刀是綠色的。'],
+ ['🙋','I','am','a student.','我是學生。'],['🙋9️⃣','I','am','nine.','我九歲。']];
+var WEAK={'p:They are girls.':1,'p:They are singers.':1,'s:watermelons':1,'s:cars':1,'s:violins':1,'s:dresses':1,'s:peaches':1,'b:They are girls.':1};
+function getB(){try{return JSON.parse(localStorage.getItem('sharkBoost')||'{}')||{}}catch(e){return{}}}
+function setB(B){try{localStorage.setItem('sharkBoost',JSON.stringify(B))}catch(e){}}
 var PLUR=[['🍉🍉🍉','watermelon','watermelons','西瓜'],['🚗🚗','car','cars','車子'],['🎻🎻','violin','violins','小提琴'],['👗👗👗','dress','dresses','洋裝'],['🍑🍑','peach','peaches','桃子'],
  ['🦊🦊','fox','foxes','狐狸'],['📦📦','box','boxes','箱子'],['🍌🍌🍌','banana','bananas','香蕉'],['🪑🪑','bench','benches','長椅'],['🖌️🖌️','brush','brushes','刷子']];
 function boost(){
-  var two=Math.random()<.5,items=shuffle(PRON).slice(0,two?2:1).map(function(x){return{k:'p',x:x}}).concat(shuffle(PLUR).slice(0,two?1:2).map(function(x){return{k:'s',x:x}}));
+  /* 依照他在加強區的對錯自動排題：答錯過、還沒連對 2 次的優先，再來是講義上寫錯的，連對 2 次就先換別的 */
+  var B=getB(),all=[];
+  PRON.forEach(function(x){all.push({k:'p',x:x,id:'p:'+x[1]+' '+x[2]})});
+  PLUR.forEach(function(x){all.push({k:'s',x:x,id:'s:'+x[2]})});
+  BE.forEach(function(x){all.push({k:'b',x:x,id:'b:'+x[1]+' '+x[2]+' '+x[3]})});
+  all.forEach(function(it){var r=B[it.id];it.rank=r?((r.m>0&&r.r<2)?1000+r.m*10-r.r:(r.r>=2?0:50)):(WEAK[it.id]?500:100);it.rank+=Math.random()*5});
+  all.sort(function(a,b){return b.rank-a.rank});
+  var items=[],kinds={};all.forEach(function(it){if(items.length<3&&(kinds[it.k]||0)<2){items.push(it);kinds[it.k]=(kinds[it.k]||0)+1}});
   items=shuffle(items);var i=0;
+  function mark(it,ok){var B2=getB(),r=B2[it.id]||{m:0,r:0};if(ok)r.r++;else{r.m++;r.r=0}r.u=Date.now();B2[it.id]=r;setB(B2)}
   function head2(){$('qnum').textContent='看圖加強區 '+(i+1)+' / 3';return'<span class="tag">🌟 看圖加強區 '+(i+1)+' / 3（答對 +2 彩蛋）</span>'}
   function hint(t){var h=$('hint');h.innerHTML=t;h.className='hint on'}
   function next(){i++;setTimeout(i<3?one:function(){quiz(0)},1300)}
@@ -303,11 +317,18 @@ function boost(){
   }
   function one(){
     var it=items[i],x=it.x;
-    if(it.k==='p'){
+    if(it.k==='b'){
+      var lb=['am','is','are'].map(function(w){return{t:w,ok:w===x[2]}});
+      $('card').innerHTML=head2()+'<div class="ask">要用 am、is 還是 are？</div><div style="font-size:54px;text-align:center;margin:8px 0">'+esc(x[0])+'</div>'+
+        '<div class="eng" style="font-size:30px">'+esc(x[1])+' ___ '+esc(x[3])+'</div><div style="color:var(--soft)">'+esc(x[4])+'</div>'+optHtml('ob',lb)+'<div class="hint" id="hint"></div><div id="stage"></div>';
+      choices('ob',lb,function(first){var t=x[1]+' '+x[2]+' '+x[3];mark(it,first);if(first){add('g',2);showScore();shout('+2 🌟')}
+        $('card').querySelector('.eng').textContent=t;hint(first?'答對了！跟我念一次整句：':'就是 <b>'+x[2]+'</b>！跟我念一次整句：');readAlong(t,next)},
+        function(b){var why={am:'只跟 I 一起用',is:'用在一個人或一個東西（he、she、it）',are:'用在很多個，或 you、we、they'};hint('「'+esc(b.textContent)+'」'+(why[b.textContent]||'')+'，再看看前面是誰 👀')});
+    }else if(it.k==='p'){
       var list=['He','She','It','We','They'].map(function(w){return{t:w,ok:w===x[1]}});
       $('card').innerHTML=head2()+'<div class="ask">看圖，要用哪一個？</div><div style="font-size:54px;text-align:center;margin:8px 0">'+esc(x[0])+'</div>'+
         '<div class="eng" style="font-size:30px">___ '+esc(x[2])+'</div><div style="color:var(--soft)">'+esc(x[3])+'</div>'+optHtml('ob',list)+'<div class="hint" id="hint"></div><div id="stage"></div>';
-      choices('ob',list,function(first){var t=x[1]+' '+x[2];if(first){add('g',2);showScore();shout('+2 🌟')}
+      choices('ob',list,function(first){var t=x[1]+' '+x[2];mark(it,first);if(first){add('g',2);showScore();shout('+2 🌟')}
         $('card').querySelector('.eng').textContent=t;hint(first?'答對了！跟我念一次整句：':'就是 <b>'+x[1]+'</b>！跟我念一次整句：');readAlong(t,next)},
         function(b){var why={They:'很多個人、動物或東西',It:'一個東西或一隻動物',He:'一個男生',She:'一個女生',We:'我和別人'};hint('「'+esc(b.textContent)+'」是用在'+(why[b.textContent]||'')+'喔，再看看圖 👀')});
     }else{
@@ -317,6 +338,7 @@ function boost(){
       var inp=$('sp'),done1=false;speak(x[1]);
       function chk(){if(done1)return;var a=inp.value.replace(/[’‘`´]/g,"'").trim().toLowerCase().replace(/\s+/g,'');if(!a){hint('先拼拼看喔 ✏️');return}
         done1=true;inp.disabled=true;$('go').style.display='none';
+        mark(it,a===x[2]);
         if(a===x[2]){add('g',2);showScore();beep(true);shout('+2 🌟');hint('🌟 拼對了！'+esc(x[2].toUpperCase().split('').join('-'))+'<br>跟我念一次：')}
         else{hint('正確是 <b style="font-size:24px">'+esc(x[2])+'</b>（'+esc(x[1])+' → '+esc(x[2])+'）<br>沒關係，跟我念一次就記住了：')}
         readAlong(x[2],next)}
@@ -441,14 +463,15 @@ var RESET_CODE='1966';
 var SYNC_URL='',SYNC_KEY='shark-1966';
 function getDel(){try{return JSON.parse(localStorage.getItem('sharkDel')||'[]')}catch(e){return[]}}
 function addDel(t){var d=getDel();if(d.indexOf(t)<0)d.push(t);try{localStorage.setItem('sharkDel',JSON.stringify(d))}catch(e){}}
-function localState(){return{log:getLog(),words:getP(),del:getDel(),reset:+localStorage.getItem('sharkReset')||0}}
+function localState(){return{log:getLog(),words:getP(),boost:getB(),del:getDel(),reset:+localStorage.getItem('sharkReset')||0}}
 function mergeState(a,b){
   b=b||{};var del=(a.del||[]).concat((b.del||[]).filter(function(t){return(a.del||[]).indexOf(t)<0})),reset=Math.max(a.reset||0,b.reset||0),seen={},log=[],words={};
   (a.log||[]).concat(b.log||[]).forEach(function(x){if(seen[x.t]||del.indexOf(x.t)>-1)return;seen[x.t]=1;log.push(x)});
   log.sort(function(x,y){return x.t-y.t});
   [a.words||{},b.words||{}].forEach(function(W0){for(var k in W0){var r=W0[k];if((r.u||0)<reset)continue;if(!words[k]||(r.u||0)>(words[k].u||0))words[k]=r}});
-  return{log:log,words:words,del:del,reset:reset}}
-function saveState(st){try{localStorage.setItem('sharkLog',JSON.stringify(st.log));localStorage.setItem('sharkWords',JSON.stringify(st.words));localStorage.setItem('sharkDel',JSON.stringify(st.del));localStorage.setItem('sharkReset',st.reset)}catch(e){}}
+  var boost={};[a.boost||{},b.boost||{}].forEach(function(B0){for(var k in B0){var r=B0[k];if((r.u||0)<reset)continue;if(!boost[k]||(r.u||0)>(boost[k].u||0))boost[k]=r}});
+  return{log:log,words:words,boost:boost,del:del,reset:reset}}
+function saveState(st){try{localStorage.setItem('sharkLog',JSON.stringify(st.log));localStorage.setItem('sharkWords',JSON.stringify(st.words));localStorage.setItem('sharkDel',JSON.stringify(st.del));localStorage.setItem('sharkBoost',JSON.stringify(st.boost||{}));localStorage.setItem('sharkReset',st.reset)}catch(e){}}
 function summary(st){return W.map(function(x){var p=st.words[x.v];return[x.v,x.zh,x.src||'',p&&p.done?'✅ 學會了':p?(streak(p)?'🔥 連續中':'💪 練習中'):'⚪ 還沒考',p?streak(p):0,p&&p.last||'']})}
 var syncing=null;
 function sync(){
@@ -482,7 +505,7 @@ function showBest(){var b=bestScore();$('best').textContent=b?'目前最高分�
             :'<p style="text-align:right;margin:8px 0 0"><button id="adminOn" style="background:none;border:0;color:var(--soft);font-size:13px;text-decoration:underline">刪除紀錄（大人用）</button></p><div id="pw"></div>';
     h.innerHTML=o;
     var bs=h.querySelectorAll('[data-del]');for(var i=0;i<bs.length;i++)bs[i].onclick=function(){var k=+this.getAttribute('data-del'),L2=getLog();addDel(L2[k].t);L2.splice(k,1);setLog(L2);showBest();draw();sync()};
-    if(admin){$('adminOff').onclick=function(){admin=false;draw()};$('wReset').onclick=function(){if(this.getAttribute('data-sure')){setP({});try{localStorage.setItem('sharkReset',Date.now())}catch(e){}sync();showM();if(wOpen)drawW();$('wmsg').textContent='✓ 已重來'}else{this.setAttribute('data-sure','1');this.textContent='再按一次確定重來'}}}
+    if(admin){$('adminOff').onclick=function(){admin=false;draw()};$('wReset').onclick=function(){if(this.getAttribute('data-sure')){setP({});setB({});try{localStorage.setItem('sharkReset',Date.now())}catch(e){}sync();showM();if(wOpen)drawW();$('wmsg').textContent='✓ 已重來'}else{this.setAttribute('data-sure','1');this.textContent='再按一次確定重來'}}}
     else $('adminOn').onclick=function(){
       $('pw').innerHTML='<div style="text-align:right;font-size:14px"><input id="rcode" type="password" inputmode="numeric" maxlength="8" placeholder="大人密碼" style="width:110px;font-size:16px;padding:6px 8px;border-radius:10px;border:2px solid #ccc"> <button class="tool" id="rok" style="min-height:34px;font-size:14px">確定</button> <span id="rmsg" style="color:#d9534f"></span></div>';
       $('rok').onclick=function(){if($('rcode').value===RESET_CODE){admin=true;draw()}else{$('rmsg').textContent='密碼不對';$('rcode').value=''}}};
