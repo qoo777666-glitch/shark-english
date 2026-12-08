@@ -378,9 +378,9 @@ function finish(){
       if(p.st>=PASS_DAYS){p.done=true;add('f',MASTER_BONUS);rep+='<div>🎉 <b>'+esc(w)+'</b> 連續 '+PASS_DAYS+' 天都過了，學會了！+'+MASTER_BONUS+'</div>'}
       else rep+='<div>🔥 <b>'+esc(w)+'</b> 連續第 '+p.st+' 天過關，'+(PASS_DAYS-p.st===1?'明天再過就學會了！':'還差 '+(PASS_DAYS-p.st)+' 天')+'</div>'}
     else{p.st=0;p.last=t;p.ok=false;rep+='<div>💪 <b>'+esc(w)+'</b> 明天換個句子再挑戰一次</div>'}
-    P[w]=p});
+    p.u=Date.now();P[w]=p});
   setP(P);showScore();
-  var best=bestScore();var L=getLog();L.push({t:Date.now(),s:score});setLog(L);
+  var best=bestScore();var L=getLog();L.push({t:Date.now(),s:score});setLog(L);sync();
   var stars=score>=85?'⭐⭐⭐':score>=65?'⭐⭐':'⭐';
   $('qnum').textContent='今天完成！';
   $('card').innerHTML='<div class="ask" style="text-align:center;font-size:30px">🏆 '+score+' 分 <span style="font-size:20px;color:var(--soft)">/ 滿分 100'+(sc.f?'（+學會獎勵）':'')+'</span></div>'+brk()+'<p style="text-align:center;font-size:40px;margin:4px 0">'+stars+'</p>'+
@@ -391,6 +391,27 @@ function finish(){
 $('start').onclick=function(){speak("Hi, Shark! Let's go!");setTimeout(startDay,900)};
 /* 每天的分數紀錄（存在這台 iPad 上）。刪除要輸入大人密碼（密碼改這裡） */
 var RESET_CODE='1966';
+/* 雲端同步：把紀錄存到 Google 試算表，iPad、手機、電腦都看得到。網址填在 SYNC_URL */
+var SYNC_URL='',SYNC_KEY='shark-1966';
+function getDel(){try{return JSON.parse(localStorage.getItem('sharkDel')||'[]')}catch(e){return[]}}
+function addDel(t){var d=getDel();if(d.indexOf(t)<0)d.push(t);try{localStorage.setItem('sharkDel',JSON.stringify(d))}catch(e){}}
+function localState(){return{log:getLog(),words:getP(),del:getDel(),reset:+localStorage.getItem('sharkReset')||0}}
+function mergeState(a,b){
+  b=b||{};var del=(a.del||[]).concat((b.del||[]).filter(function(t){return(a.del||[]).indexOf(t)<0})),reset=Math.max(a.reset||0,b.reset||0),seen={},log=[],words={};
+  (a.log||[]).concat(b.log||[]).forEach(function(x){if(seen[x.t]||del.indexOf(x.t)>-1)return;seen[x.t]=1;log.push(x)});
+  log.sort(function(x,y){return x.t-y.t});
+  [a.words||{},b.words||{}].forEach(function(W0){for(var k in W0){var r=W0[k];if((r.u||0)<reset)continue;if(!words[k]||(r.u||0)>(words[k].u||0))words[k]=r}});
+  return{log:log,words:words,del:del,reset:reset}}
+function saveState(st){try{localStorage.setItem('sharkLog',JSON.stringify(st.log));localStorage.setItem('sharkWords',JSON.stringify(st.words));localStorage.setItem('sharkDel',JSON.stringify(st.del));localStorage.setItem('sharkReset',st.reset)}catch(e){}}
+function summary(st){return W.map(function(x){var p=st.words[x.v];return[x.v,x.zh,x.src||'',p&&p.done?'✅ 學會了':p?(streak(p)?'🔥 連續中':'💪 練習中'):'⚪ 還沒考',p?streak(p):0,p&&p.last||'']})}
+var syncing=null;
+function sync(){
+  if(!SYNC_URL)return;if(syncing)return;
+  syncing=fetch(SYNC_URL+'?k='+encodeURIComponent(SYNC_KEY)+'&n='+Date.now()).then(function(r){return r.json()}).then(function(j){
+    var st=mergeState(localState(),j&&j.ok?j.data:null);saveState(st);if(window.refreshHome)refreshHome();
+    return fetch(SYNC_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({k:SYNC_KEY,data:st,summary:summary(st)})})
+  }).catch(function(){}).then(function(){syncing=null});
+}
 function getLog(){try{var L=JSON.parse(localStorage.getItem('sharkLog')||'[]');return Array.isArray(L)?L:[]}catch(e){return[]}}
 function setLog(L){try{localStorage.setItem('sharkLog',JSON.stringify(L));localStorage.removeItem('sharkBest')}catch(e){}}
 function bestScore(){var b=0;getLog().forEach(function(x){if(x.s>b)b=x.s});return b}
@@ -414,8 +435,8 @@ function showBest(){var b=bestScore();$('best').textContent=b?'目前最高分�
     o+=admin?'<p style="font-size:14px;margin-top:8px">按 🗑 刪掉你測試的那幾場。<button class="tool" id="adminOff" style="min-height:34px;font-size:14px">完成</button></p><p style="font-size:14px"><button class="tool" id="wReset" style="min-height:34px;font-size:14px">🔄 單字進度全部重來</button> <span id="wmsg"></span></p>'
             :'<p style="text-align:right;margin:8px 0 0"><button id="adminOn" style="background:none;border:0;color:var(--soft);font-size:13px;text-decoration:underline">刪除紀錄（大人用）</button></p><div id="pw"></div>';
     h.innerHTML=o;
-    var bs=h.querySelectorAll('[data-del]');for(var i=0;i<bs.length;i++)bs[i].onclick=function(){var k=+this.getAttribute('data-del'),L2=getLog();L2.splice(k,1);setLog(L2);showBest();draw()};
-    if(admin){$('adminOff').onclick=function(){admin=false;draw()};$('wReset').onclick=function(){if(this.getAttribute('data-sure')){setP({});showM();if(wOpen)drawW();$('wmsg').textContent='✓ 已重來'}else{this.setAttribute('data-sure','1');this.textContent='再按一次確定重來'}}}
+    var bs=h.querySelectorAll('[data-del]');for(var i=0;i<bs.length;i++)bs[i].onclick=function(){var k=+this.getAttribute('data-del'),L2=getLog();addDel(L2[k].t);L2.splice(k,1);setLog(L2);showBest();draw();sync()};
+    if(admin){$('adminOff').onclick=function(){admin=false;draw()};$('wReset').onclick=function(){if(this.getAttribute('data-sure')){setP({});try{localStorage.setItem('sharkReset',Date.now())}catch(e){}sync();showM();if(wOpen)drawW();$('wmsg').textContent='✓ 已重來'}else{this.setAttribute('data-sure','1');this.textContent='再按一次確定重來'}}}
     else $('adminOn').onclick=function(){
       $('pw').innerHTML='<div style="text-align:right;font-size:14px"><input id="rcode" type="password" inputmode="numeric" maxlength="8" placeholder="大人密碼" style="width:110px;font-size:16px;padding:6px 8px;border-radius:10px;border:2px solid #ccc"> <button class="tool" id="rok" style="min-height:34px;font-size:14px">確定</button> <span id="rmsg" style="color:#d9534f"></span></div>';
       $('rok').onclick=function(){if($('rcode').value===RESET_CODE){admin=true;draw()}else{$('rmsg').textContent='密碼不對';$('rcode').value=''}}};
@@ -423,6 +444,7 @@ function showBest(){var b=bestScore();$('best').textContent=b?'目前最高分�
   /* 單字進度 */
   function showM(){$('mastered').innerHTML='📚 已經學會 <b>'+masteredCount()+'</b> / '+W.length+' 個單字'}
   showM();var wOpen=false;
+  window.refreshHome=function(){showBest();showM();if(open)draw();if(wOpen)drawW()};
   function drawW(){var P=getP(),o='<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px">';
     W.forEach(function(x){var p=P[x.v],st=streak(p),tag=p&&p.done?'✅':st?'🔥'.repeat(st):(p?'💪':'⚪');
       o+='<span style="padding:4px 10px;border-radius:10px;font-size:15px;background:light-dark('+(p&&p.done?'#d9f2e3,#1d3a2a':'#f3f7f6,#1f2a28')+')">'+tag+' '+esc(x.v)+' <span style="color:var(--soft);font-size:13px">'+esc(x.zh)+'</span></span>'});
@@ -430,6 +452,7 @@ function showBest(){var b=bestScore();$('best').textContent=b?'目前最高分�
   $('wordBtn').onclick=function(){wOpen=!wOpen;$('words').style.display=wOpen?'block':'none';$('wordBtn').textContent=wOpen?'📚 收起單字進度':'📚 看單字進度';if(wOpen)drawW()};
   $('histBtn').onclick=function(){open=!open;$('hist').style.display=open?'block':'none';$('histBtn').textContent=open?'📅 收起分數紀錄':'📅 看每天的分數';if(open)draw()};
 })();
+sync();
 }
 </script>
 </body>
