@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>桉桉看圖說英文</title>
+<meta name="claude:search" content="A ten-minute picture-and-speak English game for a young child: a big picture appears, the child says the English word, taps to hear it, and earns stars and animal stickers. Includes a peekaboo cloud game, a counting game, a move-and-do game, and sing-along songs with a simple melody and lighting-up lyrics. Bright sunny storybook look with large touch buttons for phones and tablets.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: warm, bouncy, cheering — a picture book that talks back to a 5-year-old.
+IDEA: a sticker storybook page; each picture is a fat card you shout at.
+PICTURE: one giant picture card fills the screen; stars fly into a jar.
+COLOUR and TYPE: sunshine yellow ground, coral accent, teal support; Baloo 2 rounded letters.
+LAYOUT: one thing at a time, huge picture on top, two fat buttons under it.
+*/
+:root{color-scheme:light dark;--bg:light-dark(#ffe27a,#1d2547);--bg2:light-dark(#ffd23f,#151b36);--ink:light-dark(#3a2410,#fff3d1);--card:light-dark(#fffaf0,#2a3566);--soft:light-dark(#fff3c4,#243063);--coral:#ff5f4e;--teal:#11a89a;--sky:#3d9bff;--grape:#9b6bff;--mute:light-dark(#7a5a2e,#c8bfa3)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(circle at 85% -10%,light-dark(#fff6c9,#2e3a73) 0 18%,transparent 40%),linear-gradient(var(--bg),var(--bg2));background-attachment:fixed;color:var(--ink);font:17px/1.5 "Baloo 2","PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:4px solid var(--sky);outline-offset:3px}
+header{display:flex;align-items:center;gap:10px;padding:10px max(4vw,12px);flex-wrap:wrap}
+.brand{font-weight:800;font-size:22px;display:flex;align-items:center;gap:8px;margin-right:auto}
+.brand b{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--card);font-size:26px;box-shadow:0 3px 0 rgba(0,0,0,.12)}
+.pill{background:var(--card);border-radius:999px;padding:6px 14px;font-weight:800;display:flex;align-items:center;gap:6px;min-height:44px;box-shadow:0 3px 0 rgba(0,0,0,.1);white-space:nowrap}
+.pill.warn{background:var(--coral);color:#fff}
+.icon{width:44px;height:44px;border-radius:50%;background:var(--card);font-size:22px;box-shadow:0 3px 0 rgba(0,0,0,.1)}
+.tbar{height:8px;flex-basis:100%;background:rgba(0,0,0,.08);border-radius:9px;overflow:hidden;display:none}
+.tbar i{display:block;height:100%;background:linear-gradient(90deg,var(--teal),var(--sky));width:0;transition:width 1s linear}
+main{max-width:980px;margin:0 auto;padding:4px max(4vw,12px) 32px}
+h1{font-size:clamp(32px,7vw,50px);line-height:1.05;margin:8px 0 4px;text-wrap:balance}
+.sub{color:var(--mute);margin:0 0 14px}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:center}
+.hero svg{width:100%;max-height:300px}
+.big{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:76px;border-radius:26px;background:var(--coral);color:#fff;font-size:28px;font-weight:800;box-shadow:0 7px 0 #c63c2e;transition:transform .08s}
+.big:active{transform:translateY(5px);box-shadow:0 2px 0 #c63c2e}
+.big.alt{background:var(--teal);box-shadow:0 7px 0 #0a7a70}.big.alt:active{box-shadow:0 2px 0 #0a7a70}
+.big.sky{background:var(--sky);box-shadow:0 7px 0 #1e6bc4}.big.sky:active{box-shadow:0 2px 0 #1e6bc4}
+.big.ghost{background:var(--card);color:var(--ink);box-shadow:0 7px 0 rgba(0,0,0,.15);font-size:22px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-top:22px}
+.tile{background:var(--card);border-radius:24px;padding:14px;text-align:center;box-shadow:0 6px 0 rgba(0,0,0,.12);min-height:130px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.tile .em{font-size:46px;line-height:1.1}.tile b{font-size:20px}.tile small{color:var(--mute);font-size:14px}
+.units{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px;align-items:center}
+.chip{min-height:44px;padding:4px 14px;border-radius:999px;background:var(--card);font-weight:700;opacity:.5;font-size:15px}
+.chip.on{opacity:1;background:var(--teal);color:#fff}
+.note{font-size:14px;color:var(--mute);margin-top:14px}
+/* play */
+.play{display:flex;flex-direction:column;align-items:center;gap:14px}
+.prompt{font-size:clamp(22px,5vw,30px);font-weight:800;text-align:center;line-height:1.2;min-height:1.2em}
+.stage{position:relative;width:min(86vw,52vh,440px);aspect-ratio:1;border-radius:36px;background:var(--card);box-shadow:0 10px 0 rgba(0,0,0,.14),inset 0 -14px 0 rgba(0,0,0,.04);display:grid;place-items:center;overflow:hidden;animation:pop .45s cubic-bezier(.3,1.6,.5,1)}
+.stage.u1{background:#ffe1dc}.stage.u2{background:#dcecff}.stage.u3{background:#d4f5ef}.stage.u4{background:#fff1c2}
+.pic{font-size:min(44vw,26vh,220px);line-height:1;display:flex;gap:4px;align-items:center;justify-content:center;filter:drop-shadow(0 8px 0 rgba(0,0,0,.12))}
+.pic.two{font-size:min(30vw,18vh,150px)}
+.flip{display:inline-block;transform:scaleX(-1)}
+.digit{font-size:min(62vw,40vh,300px);font-weight:800;line-height:1;color:var(--coral);text-shadow:0 8px 0 rgba(0,0,0,.12)}
+.grid{height:100%;flex-wrap:wrap;justify-content:center;align-content:center;gap:2px 6px;width:88%;font-size:min(19vw,11vh,96px);line-height:1.15}
+.grid span{display:inline-block;transition:transform .2s}
+.grid span.hit{transform:scale(1.35) rotate(-8deg)}
+.grid span .num{position:absolute}
+.word{font-size:clamp(34px,9vw,60px);font-weight:800;line-height:1;color:var(--coral);min-height:1em;text-align:center;letter-spacing:.5px}
+.word.hide{visibility:hidden}
+.zh{font-size:15px;color:var(--mute);text-align:center;margin-top:-8px}
+.ctrl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:14px;width:min(100%,560px)}
+.dots{display:flex;gap:8px}.dots i{width:14px;height:14px;border-radius:50%;background:rgba(0,0,0,.14)}.dots i.on{background:var(--coral)}
+.clouds{position:absolute;inset:0;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr)}
+.cloud{background:var(--sky);border:3px solid light-dark(#fff,#1d2547);border-radius:22px;transition:transform .3s,opacity .3s;display:grid;place-items:center;color:#fff;font-size:40px;font-weight:800}
+.cloud:nth-child(odd){background:var(--grape)}
+.cloud.gone{transform:scale(0) rotate(40deg);opacity:0;pointer-events:none}
+/* overlays */
+.ov{position:fixed;inset:0;background:rgba(20,16,40,.55);display:grid;place-items:center;z-index:20;padding:20px;animation:fade .25s}
+.box{background:var(--card);border-radius:32px;padding:26px 22px;width:min(100%,480px);text-align:center;box-shadow:0 12px 0 rgba(0,0,0,.2);animation:pop .5s cubic-bezier(.3,1.6,.5,1);max-height:92vh;overflow:auto}
+.box h2{font-size:clamp(30px,7vw,44px);line-height:1.05;margin:4px 0 8px}
+.box .em{font-size:110px;line-height:1.1}
+.box p{margin:6px 0 16px}
+.box .big{margin-top:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:10px 0}
+.field{display:flex;flex-direction:column;text-align:left;gap:4px;margin:10px 0;font-weight:700}
+.field input{font:inherit;font-size:16px;padding:10px 12px;border-radius:14px;border:2px solid rgba(0,0,0,.15);background:var(--soft);color:var(--ink);min-height:44px}
+/* jar */
+.jar{display:flex;align-items:center;gap:6px}
+.fly{position:fixed;font-size:48px;z-index:30;pointer-events:none;transition:transform .8s cubic-bezier(.5,-0.3,.6,1),opacity .8s}
+.conf{position:fixed;width:12px;height:16px;z-index:25;pointer-events:none;border-radius:3px;animation:fall 1.4s ease-in forwards}
+/* stickers */
+.book{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:12px;margin-top:14px}
+.stk{aspect-ratio:1;border-radius:22px;background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 5px 0 rgba(0,0,0,.1);font-size:48px;line-height:1}
+.stk small{font-size:14px;margin-top:6px;font-weight:700}
+.stk.lock{background:rgba(0,0,0,.08);box-shadow:none;color:var(--mute);font-size:34px}
+.prog{height:16px;border-radius:9px;background:rgba(0,0,0,.1);overflow:hidden;margin:6px 0}.prog i{display:block;height:100%;background:var(--coral)}
+/* songs */
+.lyr{background:var(--card);border-radius:28px;padding:18px;box-shadow:0 8px 0 rgba(0,0,0,.12);width:min(100%,640px)}
+.ln{font-size:clamp(22px,5.4vw,32px);font-weight:700;line-height:1.35;padding:4px 10px;border-radius:14px}
+.ln.cur{background:var(--soft)}
+.sy{transition:color .1s,transform .1s;display:inline-block}
+.sy.on{color:var(--coral);transform:translateY(-4px) scale(1.12)}
+.tune{color:var(--mute);font-size:15px}
+.back{position:fixed;left:max(12px,env(safe-area-inset-left));bottom:max(12px,env(safe-area-inset-bottom));z-index:5}
+@keyframes pop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes fade{from{opacity:0}}
+@keyframes fall{to{transform:translate(var(--dx),110vh) rotate(720deg);opacity:.8}}
+@keyframes bob{50%{transform:translateY(-10px)}}
+.bob{animation:bob 1.6s ease-in-out infinite}
+@media(max-width:600px){.hero{grid-template-columns:1fr}.hero svg{max-height:190px;order:-1}.big{font-size:24px;min-height:68px}.brand span{display:none}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><b>🐰</b><span>桉桉看圖說英文</span></div>
+  <div class="pill" id="starPill">⭐ <span id="starN">0</span></div>
+  <div class="pill" id="timePill">⏱ <span id="timeT">10 分鐘</span></div>
+  <button class="icon" id="gear" aria-label="家長設定">⚙️</button>
+  <div class="tbar" id="tbar"><i></i></div>
+</header>
+<main id="app"></main>
+<div id="ovs"></div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const app=$('#app'),ovs=$('#ovs');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k,d){try{const v=localStorage.getItem('aa_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('aa_'+k,JSON.stringify(v))}catch(e){}}};
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
+let name=store.get('name','桉桉'),mins=store.get('mins',10),units=store.get('units',[1,2,3,4]),life=store.get('life',0),miss=store.get('miss',{}),zhOn=store.get('zhOn',true),lastDone=store.get('lastDone','');
+
+/* ---------- words from Happy Day Book 1 ---------- */
+const V=[
+{u:1,w:'mommy',zh:'媽媽',p:'👩'},{u:1,w:'daddy',zh:'爸爸',p:'👨'},{u:1,w:'teacher',zh:'老師',p:'👩‍🏫'},
+{u:1,w:'good morning',zh:'早安',p:'🌞'},{u:1,w:'goodbye',zh:'再見',p:'👋'},
+{u:2,w:'one',zh:'一',p:'🍎',n:1},{u:2,w:'two',zh:'二',p:'🐥',n:2},{u:2,w:'three',zh:'三',p:'🎈',n:3},{u:2,w:'four',zh:'四',p:'🍓',n:4},{u:2,w:'five',zh:'五',p:'🐟',n:5},
+{u:2,w:'stand up',zh:'站起來',p:'🧍'},{u:2,w:'sit down',zh:'坐下',p:'🪑'},
+{u:3,w:'eyes',zh:'眼睛',p:'👀'},{u:3,w:'ears',zh:'耳朵',p:'👂',pair:1},{u:3,w:'nose',zh:'鼻子',p:'👃'},{u:3,w:'mouth',zh:'嘴巴',p:'👄'},{u:3,w:'hair',zh:'頭髮',p:'💇'},
+{u:4,w:'milk',zh:'牛奶',p:'🥛'},{u:4,w:'juice',zh:'果汁',p:'🧃'},{u:4,w:'tea',zh:'茶',p:'🍵'},{u:4,w:'water',zh:'水',p:'💧'},{u:4,w:'thank you',zh:'謝謝',p:'🎁'}
+];
+const SENT=[
+{u:1,p:'👩‍🏫',e:'Good morning, teacher!',zh:'老師早安！'},{u:1,p:'👋',e:'Goodbye!',zh:'再見！'},{u:1,p:'🏠',e:"I'm going home.",zh:'我要回家了。'},
+{u:2,p:'🔢',e:'How many?',zh:'有幾個？'},{u:2,p:'🧍',e:'Stand up, please.',zh:'請站起來。'},{u:2,p:'🪑',e:'Sit down, please.',zh:'請坐下。'},
+{u:3,p:'👂',e:'How many ears?',zh:'有幾個耳朵？',pair:1},{u:3,p:'🗣️',e:'Repeat after me.',zh:'跟我念。'},{u:3,p:'👀',e:'Touch your eyes.',zh:'摸摸你的眼睛。'},
+{u:4,p:'🥛',e:'Milk, please.',zh:'請給我牛奶。'},{u:4,p:'🤲',e:'Here you go.',zh:'給你。'},{u:4,p:'🎁',e:'Thank you!',zh:'謝謝你！'},{u:4,p:'😊',e:"You're welcome.",zh:'不客氣。'},{u:4,p:'🧃',e:'I like juice.',zh:'我喜歡果汁。'},{u:4,p:'🍵',e:'Tea, please.',zh:'請給我茶。'}
+];
+const MOVES=[['Stand up!','🧍',2],['Sit down!','🪑',2],['Touch your nose!','👃',3],['Touch your eyes!','👀',3],['Touch your ears!','👂',3],['Touch your mouth!','👄',3],['Touch your hair!','💇',3],['Wave goodbye!','👋',1],['Clap, clap, clap!','👏',0],['Jump, jump, jump!','🐸',0],['Drink your milk!','🥛',4],['Say good morning!','🌞',1]];
+const COUNT_ITEMS=['🥛','🧃','🍵','🍎','🐥','🎈','🍓','🐟','👀'];
+const NUM=['zero','one','two','three','four','five'];
+const STICKERS=[['🦒','giraffe'],['🐘','elephant'],['🐼','panda'],['🐨','koala'],['🦊','fox'],['🐯','tiger'],['🐧','penguin'],['🦄','unicorn'],['🐙','octopus'],['🦖','dinosaur'],['🐳','whale'],['🦋','butterfly'],['🐢','turtle'],['🦜','parrot'],['🐬','dolphin'],['🦩','flamingo'],['🦔','hedgehog'],['🐞','ladybug'],['🐝','bee'],['🦀','crab'],['🦉','owl'],['🐸','frog'],['🐷','pig'],['🐮','cow'],['🐵','monkey'],['🦘','kangaroo'],['🐻','bear'],['🐱','cat'],['🐶','dog'],['🦁','lion']];
+const PER=8; // stars per sticker
+const CHEER=['Great job!','Super!','Awesome!','You did it!','Wonderful!','Yay!','Good job!','Excellent!'];
+const ZH_CHEER=['好棒！','太厲害了！','答對了！','哇，好強！'];
+
+/* ---------- songs: new words, public-domain tunes ---------- */
+const T={tw1:['60 60 67 67 69 69 67:2','65 65 64 64 62 62 60:2','67 67 65 65 64 64 62:2','67 67 65 65 64 64 62:2','60 60 67 67 69 69 67:2','65 65 64 64 62 62 60:2'],
+fj:['60 62 64 60','60 62 64 60','64 65 67:2','64 65 67:2','67:.5 69:.5 67:.5 65:.5 64 60','67:.5 69:.5 67:.5 65:.5 64 60','60 55 60:2','60 55 60:2'],
+mary:['64 62 60 62 64 64 64:2','62 62 62:2','64 67 67:2','64 62 60 62 64 64 64','64 62 62 64 62 60:4']};
+const SONGS=[
+{t:'早安再見唸謠',e:'🌞',tune:'一閃一閃亮晶晶',m:'tw1',bpm:100,v:[['Good mor-ning Mom-my, hel-lo!','Good mor-ning Dad-dy, hel-lo!','Good mor-ning tea-cher, hi hi!','Now it\'s time to say good-bye.','Good-bye Mom-my, good-bye Dad,','See you to-mor-row, bye bye!']]},
+{t:'數數站坐唸謠',e:'🔢',tune:'一閃一閃亮晶晶',m:'tw1',bpm:100,v:[['One, two, three, four, five, hoo-ray!','How ma-ny? Let\'s count and play!','Stand up, stand up, ve-ry tall,','Sit down, sit down, one and all.','One, two, three, four, five, hoo-ray!','How ma-ny? Let\'s count and play!']]},
+{t:'五官唸謠',e:'👀',tune:'兩隻老虎',m:'fj',bpm:110,v:[['Two eyes, two ears,','Two eyes, two ears,','Nose and mouth,','Nose and mouth,','Touch, touch, touch your hair now,','Touch, touch, touch your hair now,','One, two, three!','One, two, three!']]},
+{t:'點飲料唸謠',e:'🥛',tune:'瑪莉有隻小綿羊',m:'mary',bpm:108,v:[
+['Mil-ky, mil-ky, milk, please, Mom.','Here you go!','Here you go!','Mil-ky, mil-ky, milk, please, Mom.','Thank you, Mom! You\'re wel-come!'],
+['Juice, juice, ap-ple juice, please, Mom.','Here you go!','Here you go!','Juice, juice, ap-ple juice, please, Mom.','Thank you, Mom! You\'re wel-come!'],
+['Tea, tea, some hot tea, please, Mom.','Here you go!','Here you go!','Tea, tea, some hot tea, please, Mom.','Thank you, Mom! You\'re wel-come!'],
+['Wa-ter, wa-ter, wa-ter, please!','Here you go!','Here you go!','Wa-ter, wa-ter, wa-ter, please!','Thank you, Mom! You\'re wel-come!']]}
+];
+const REAL=[["🌞", "Good Morning 早安歌", "https://www.youtube.com/results?search_query=good+morning+song+for+kids+super+simple+songs"], ["👋", "Goodbye 再見歌", "https://www.youtube.com/results?search_query=goodbye+song+for+kids+super+simple+songs"], ["🧍", "Stand Up, Sit Down", "https://www.youtube.com/results?search_query=stand+up+sit+down+song+super+simple+songs"], ["🥔", "Hot Potato 數數", "https://www.youtube.com/results?search_query=hot+potato+song+kids+counting"], ["👀", "Head and Shoulders 五官", "https://www.youtube.com/results?search_query=head+shoulders+knees+and+toes+super+simple+songs"], ["🫖", "Polly Put the Kettle On", "https://www.youtube.com/results?search_query=polly+put+the+kettle+on+nursery+rhyme"], ["🧃", "I Like Juice", "https://www.youtube.com/results?search_query=i+like+juice+song+kids"]];
+const REAL_FOR=[0,2,4,5];
+const XMAS=[['🔔','Jingle Bells','叮叮噹','-92GYYTkKbM'],['🎄','We Wish You a Merry Christmas','祝你聖誕快樂','hNkvV4PR-q0'],['🎅','S-A-N-T-A','聖誕老公公','QVUcllKglfk'],['⭐','Twinkle Twinkle Little Star','小星星','yCjJyiqpAuU'],['🔔','Jingle Bells (Learn & Sing)','叮叮噹（慢慢學）','steXByTrm8Q']];
+const DAILY=[['⭐','Twinkle Twinkle Little Star','小星星','yCjJyiqpAuU'],['👀','Head Shoulders Knees & Toes','頭兒肩膀膝腳趾','ZanHgPprl-0'],['🌞','Good Morning','早安歌','K53J44ioDxI']];
+function todaySong(){const d=new Date(),doy=Math.floor((d-new Date(d.getFullYear(),0,1))/864e5),L=d.getMonth()===11?XMAS:DAILY;return L[doy%L.length]}
+const parseNotes=s=>s.split(' ').map(t=>{const [m,b]=t.split(':');return [+m,b?+b:1]});
+const sylls=line=>line.split(' ').map(w=>w.split('-'));
+
+/* ---------- sound ---------- */
+let ac=null;
+function actx(){try{if(!ac){const C=window.AudioContext||window.webkitAudioContext;if(C)ac=new C()}if(ac&&ac.state==='suspended')ac.resume()}catch(e){}return ac}
+const mf=m=>440*2**((m-69)/12);
+function tone(f,t0,d,type,vol){const a=actx();if(!a)return;const o=a.createOscillator(),g=a.createGain();o.type=type||'triangle';o.frequency.value=f;g.gain.setValueAtTime(0.0001,t0);g.gain.exponentialRampToValueAtTime(vol||.2,t0+.02);g.gain.exponentialRampToValueAtTime(.0001,t0+d);o.connect(g);g.connect(a.destination);o.start(t0);o.stop(t0+d+.05)}
+function sfx(k){const a=actx();if(!a)return;const t=a.currentTime+.02;
+ if(k==='star')[76,79,84,88].forEach((m,i)=>tone(mf(m),t+i*.07,.4,'sine',.22));
+ else if(k==='pop')tone(mf(70+(Math.random()*14|0)),t,.14,'square',.07);
+ else if(k==='in')[67,72].forEach((m,i)=>tone(mf(m),t+i*.09,.2,'triangle',.15));
+ else if(k==='fan')[[60,0],[64,.12],[67,.24],[72,.36],[67,.6],[72,.72]].forEach(([m,d],i)=>tone(mf(m),t+d,i==5?.9:.25,'triangle',.22));
+ else if(k==='tick')tone(mf(84),t,.08,'sine',.12);}
+
+/* ---------- speech ---------- */
+const syn=window.speechSynthesis;let enV=null,zhV=null;
+function pickV(){if(!syn)return;const vs=syn.getVoices();enV=vs.find(v=>/en[-_]US/i.test(v.lang)&&/samantha|google us|aria|jenny|ava|allison/i.test(v.name))||vs.find(v=>/en[-_]US/i.test(v.lang))||vs.find(v=>/^en/i.test(v.lang))||null;zhV=vs.find(v=>/zh[-_]TW/i.test(v.lang))||vs.find(v=>/zh[-_](HK|Hant)/i.test(v.lang))||vs.find(v=>/^zh/i.test(v.lang))||null}
+if(syn){pickV();syn.onvoiceschanged=pickV}
+function say(text,lang,opt){opt=opt||{};return new Promise(res=>{if(!syn||(lang==='zh'&&!zhOn&&!opt.force)){res();return}try{const u=new SpeechSynthesisUtterance(text);if(lang==='zh'){u.lang='zh-TW';if(zhV)u.voice=zhV;u.rate=1.05}else{u.lang='en-US';if(enV)u.voice=enV;u.rate=opt.rate||.82;u.pitch=1.15}let done=false;const fin=()=>{if(!done){done=true;res()}};u.onend=fin;u.onerror=fin;if(!opt.queue)syn.cancel();syn.speak(u);setTimeout(fin,Math.max(2500,text.length*180))}catch(e){res()}})}
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+
+/* ---------- session ---------- */
+let ses=null;
+const PL=['flash','sent'];
+const ROUND={flash:6,sent:5,peek:4,move:5,count:4};
+function remaining(){return ses?Math.max(0,ses.end-Date.now()):mins*60000}
+function startSession(){ses={end:Date.now()+mins*60000,stars:0,stk:[],step:0,timeUp:false};store.set('lastStart',today())}
+function tick(){const r=remaining(),bar=$('#tbar');
+ if(!ses){$('#timeT').textContent=mins+' 分鐘';bar.style.display='none';$('#timePill').classList.remove('warn')}
+ else{const m=Math.floor(r/60000),s=Math.floor(r/1000)%60;$('#timeT').textContent=ses.timeUp?'時間到':m+':'+String(s).padStart(2,'0');bar.style.display='block';bar.firstChild.style.width=(100-r/(mins*600))+'%';$('#timePill').classList.toggle('warn',r<60000);
+  if(r<=0&&!ses.timeUp){ses.timeUp=true;sfx('fan');toast('⏰','時間到囉！這題做完就結束')}}
+ $('#starN').textContent=ses?ses.stars:life}
+setInterval(tick,1000);
+
+function toast(em,txt){const d=document.createElement('div');d.className='pill';d.style.cssText='position:fixed;left:50%;top:90px;transform:translateX(-50%);z-index:40;font-size:20px;animation:pop .4s';d.textContent=em+' '+txt;document.body.appendChild(d);setTimeout(()=>d.remove(),3000)}
+
+/* ---------- rewards ---------- */
+function confetti(n){const cs=['#ff5f4e','#11a89a','#3d9bff','#9b6bff','#ffc531'];for(let i=0;i<(n||28);i++){const c=document.createElement('i');c.className='conf';c.style.left=(Math.random()*100)+'vw';c.style.top=(-10-Math.random()*20)+'px';c.style.background=cs[i%5];c.style.setProperty('--dx',(Math.random()*120-60)+'px');c.style.animationDelay=(Math.random()*.3)+'s';document.body.appendChild(c);setTimeout(()=>c.remove(),2000)}}
+function flyStar(from){const r=(from||app).getBoundingClientRect(),to=$('#starPill').getBoundingClientRect();const s=document.createElement('div');s.className='fly';s.textContent='⭐';s.style.left=(r.left+r.width/2-24)+'px';s.style.top=(r.top+r.height/2-24)+'px';document.body.appendChild(s);requestAnimationFrame(()=>requestAnimationFrame(()=>{s.style.transform=`translate(${to.left-r.left-r.width/2+24}px,${to.top-r.top-r.height/2+10}px) scale(.5)`;s.style.opacity='.3'}));setTimeout(()=>s.remove(),900)}
+async function award(from){sfx('star');confetti();flyStar(from);life++;store.set('life',life);if(ses)ses.stars++;tick();
+ if(life%PER===0){const i=life/PER-1;if(i<STICKERS.length){if(ses)ses.stk.push(i);await wait(700);await stickerPop(i)}}}
+function stickerPop(i){return new Promise(res=>{const [e,n]=STICKERS[i];sfx('fan');confetti(50);ovs.innerHTML=`<div class="ov"><div class="box"><div class="sub">新貼紙！</div><div class="em bob">${e}</div><h2>${n}</h2><button class="big" id="ok">收進貼紙簿 ✨</button></div></div>`;say(n+'!','en');$('#ok').onclick=()=>{ovs.innerHTML='';res()}})}
+
+/* ---------- pictures ---------- */
+function pic(c){if(c.n)return `<div class="digit">${c.n}</div>`;
+ if(c.pair)return `<div class="pic two"><span class="flip">${c.p}</span><span>${c.p}</span></div>`;
+ return `<div class="pic">${c.p}</div>`}
+function pick(n,f){const pool=V.filter(c=>units.includes(c.u)&&(!f||f(c)));if(!pool.length)return V.slice(0,n);
+ const sc=pool.map(c=>[c,Math.random()+Math.min(3,miss[c.w]||0)*.35]).sort((a,b)=>b[1]-a[1]).map(x=>x[0]);const out=[];while(out.length<n)out.push(sc[out.length%sc.length]);return out}
+
+/* ---------- screens ---------- */
+function home(){stopSong();const done=lastDone===today()&&!ses;
+ const sc=STICKERS.slice(0,Math.min(STICKERS.length,Math.floor(life/PER)));
+ app.innerHTML=`<section class="hero"><div><h1>${done?'今天的冒險完成囉！':'Hi, '+esc(name)+'!'}</h1><p class="sub">${done?'明天再來拿新貼紙。Good job! See you tomorrow!':'看到圖，用英文說出來！一次 '+mins+' 分鐘。'}</p>
+ <button class="big ${done?'ghost':''}" id="go">${done?'再玩一次（爸媽決定）':ses?'▶ 繼續冒險':'▶ 開始今天的冒險'}</button>
+ ${(()=>{const [e,t,z,id]=todaySong();return `<a class="big sky" style="margin-top:14px;text-decoration:none;font-size:22px;flex-wrap:wrap;padding:8px;line-height:1.2;text-align:center" href="https://www.youtube.com/watch?v=${id}" target="_blank" rel="noopener">${e} 今天的英文歌：${esc(t)}<small style="width:100%;text-align:center;font-size:15px;font-weight:700">${esc(z)}・YouTube</small></a>`})()}</div>
+ <svg viewBox="0 0 300 240" aria-hidden="true"><ellipse cx="150" cy="222" rx="118" ry="12" fill="rgba(0,0,0,.12)"/><circle cx="246" cy="44" r="30" fill="#ffc531"/><g fill="#fff" stroke="#3a2410" stroke-width="4"><ellipse cx="118" cy="62" rx="17" ry="50" transform="rotate(-12 118 62)"/><ellipse cx="174" cy="62" rx="17" ry="50" transform="rotate(12 174 62)"/><ellipse cx="146" cy="178" rx="62" ry="46"/><circle cx="146" cy="128" r="50"/></g><ellipse cx="118" cy="62" rx="7" ry="34" fill="#ffb3b8" transform="rotate(-12 118 62)"/><ellipse cx="174" cy="62" rx="7" ry="34" fill="#ffb3b8" transform="rotate(12 174 62)"/><circle cx="128" cy="124" r="6" fill="#3a2410"/><circle cx="164" cy="124" r="6" fill="#3a2410"/><circle cx="114" cy="142" r="9" fill="#ffb3b8" opacity=".7"/><circle cx="178" cy="142" r="9" fill="#ffb3b8" opacity=".7"/><path d="M138 142q8 10 16 0" fill="none" stroke="#3a2410" stroke-width="4" stroke-linecap="round"/><rect x="186" y="150" width="78" height="56" rx="12" fill="#ff5f4e" stroke="#3a2410" stroke-width="4"/><text x="225" y="187" font-size="26" text-anchor="middle" fill="#fff" font-family="Baloo 2,sans-serif" font-weight="800">Hi!</text><path d="M60 40l6 12 13 2-10 9 3 13-12-7-12 7 3-13-10-9 13-2z" fill="#ffc531" stroke="#3a2410" stroke-width="3"/></svg></section>
+ <div class="tiles">
+ <button class="tile" data-g="flash"><span class="em">🖼️</span><b>看圖說單字</b><small>中文是什麼？英文是什麼？</small></button>
+ <button class="tile" data-g="sent"><span class="em">💬</span><b>看圖學句子</b><small>這句英文是什麼意思？</small></button>
+ <button class="tile" data-g="book"><span class="em">📒</span><b>貼紙簿</b><small>${sc.length} / ${STICKERS.length}</small></button></div>
+ <div class="units"><b style="font-size:15px">要練的單元：</b>${[1,2,3,4].map(u=>`<button class="chip ${units.includes(u)?'on':''}" data-u="${u}">U${u} ${['','早安','數字','五官','點心'][u]}</button>`).join('')}</div>
+ <p class="note">玩法：單字和句子會輪流出現。單字：先問中文、再問英文；句子：念英文給他聽，問他是什麼意思。說對了按 ⭐，不會就按提示，跟著說一次也拿星星。每 ${PER} 顆星星換一張動物貼紙。時間到會自動說再見，留一點「還想玩」的感覺。</p>`;
+ $('#go').onclick=()=>{actx();if(!ses)startSession();nextStep()};
+ app.querySelectorAll('.tile').forEach(b=>b.onclick=()=>{actx();const g=b.dataset.g;if(g==='songs')return songList();if(g==='book')return book();if(!ses)startSession();run(g)});
+ app.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{const u=+b.dataset.u;units=units.includes(u)?units.filter(x=>x!==u):[...units,u].sort();if(!units.length)units=[u];store.set('units',units);home()});
+ tick()}
+
+function backBtn(){return `<button class="icon back" id="bk" aria-label="回首頁">🏠</button>`}
+function bindBack(){const b=$('#bk');if(b)b.onclick=()=>{syn&&syn.cancel();home()}}
+
+function nextStep(){if(!ses)return home();if(ses.timeUp)return finale();const g=PL[ses.step%PL.length];ses.step++;intro(g)}
+const GINFO={flash:['🖼️','看圖說單字','中文是什麼？英文是什麼？'],sent:['💬','看圖學句子','這句英文是什麼意思？'],peek:['☁️','雲朵躲貓貓','點雲朵，猜猜看！'],count:['🔢','數一數','How many?'],move:['🧍','聽口令動一動','聽英文，做動作！']};
+function intro(g){if(g.startsWith('song'))return songPlay(+g.slice(4),true);const [e,t,s]=GINFO[g];sfx('in');
+ app.innerHTML=`<div class="play" style="margin-top:6vh"><div class="em bob" style="font-size:120px">${e}</div><h1 style="text-align:center">${t}</h1><p class="sub" style="font-size:22px">${s}</p><button class="big" id="st" style="max-width:420px">開始！</button></div>${backBtn()}`;
+ bindBack();say('下一關，'+t,'zh');$('#st').onclick=()=>run(g)}
+
+function run(g){const n=ROUND[g];if(g==='move'){const ms=[...MOVES].sort(()=>Math.random()-.5).filter(m=>!m[2]||units.includes(m[2])).slice(0,n);return seq(ms,moveItem)}
+ if(g==='count'){const it=Array.from({length:n},()=>[1+(Math.random()*5|0),COUNT_ITEMS[Math.random()*COUNT_ITEMS.length|0]]);return seq(it,countItem)}
+ if(g==='sent'){const pool=SENT.filter(x=>units.includes(x.u));const L=(pool.length?pool:SENT).map(x=>[x,Math.random()+Math.min(3,miss[x.e]||0)*.35]).sort((a,b)=>b[1]-a[1]).map(x=>x[0]);return seq(Array.from({length:n},(_,k)=>L[k%L.length]),sentItem)}
+ seq(pick(n),g==='peek'?peekItem:flashItem)}
+async function seq(items,fn){const tok=Symbol();app.dataset.tok='';seqTok=tok;for(let i=0;i<items.length;i++){if(seqTok!==tok)return;await fn(items[i],i,items.length);if(seqTok!==tok)return;if(ses&&ses.timeUp)return finale()}if(seqTok!==tok)return;roundDone()}
+let seqTok=null;
+const dots=(i,n)=>`<div class="dots">${Array.from({length:n},(_,k)=>`<i class="${k<i?'on':''}"></i>`).join('')}</div>`;
+
+function zhStep(c,pre){return new Promise(r=>{$('#pr').textContent='中文是什麼？';$('#cx').innerHTML=`<button class="big sky" id="hz">🔊 聽中文</button><button class="big alt" id="oz">✓ 中文說對了</button>`;
+ $('#hz').onclick=()=>{pre&&pre();$('#zw').classList.remove('hide');say(c.zh,'zh',{force:1})};
+ $('#oz').onclick=()=>{sfx('tick');$('#zw').classList.remove('hide');r()};
+ setTimeout(()=>say(name+'，這是什麼？中文是什麼？','zh'),350)})}
+function enStep(c,res,pre,fast){$('#pr').textContent='英文是什麼？';$('#cx').innerHTML=`<button class="big sky" id="hp">🔊 聽英文</button><button class="big" id="ok">⭐ 英文說對了！</button>`;let helped=false;
+ say('英文是什麼？','zh');
+ $('#hp').onclick=()=>{helped=true;pre&&pre();$('#wd').classList.remove('hide');say(c.w,'en');setTimeout(()=>say('跟著說一次','zh',{queue:1}),300)};
+ $('#ok').onclick=async()=>{$('#ok').disabled=true;pre&&pre();$('#wd').classList.remove('hide');miss[c.w]=Math.max(0,(miss[c.w]||0)+(helped?1:-1));store.set('miss',miss);await wait(300);await award($('#stg'));await say(c.w,'en');await say(fast&&fast()?'Wow! So fast!':CHEER[Math.random()*CHEER.length|0],'en',{queue:1});await wait(400);res()}}
+const cardHTML=(c,i,n,extra)=>`<div class="play"><div class="prompt" id="pr"></div><div class="stage u${c.u}" id="stg">${pic(c)}${extra||''}</div><div class="zh hide word" id="zw" style="font-size:clamp(26px,6vw,40px);color:var(--teal);margin:0">${esc(c.zh)}</div><div class="word hide" id="wd">${esc(c.w)}</div><div class="ctrl" id="cx"></div>${dots(i,n)}</div>${backBtn()}`;
+function flashItem(c,i,n){return new Promise(async res=>{sfx('in');app.innerHTML=cardHTML(c,i,n);bindBack();await zhStep(c);enStep(c,res)})}
+function peekItem(c,i,n){return new Promise(async res=>{sfx('in');app.innerHTML=cardHTML(c,i,n,`<div class="clouds">${Array.from({length:9},()=>`<button class="cloud" aria-label="雲朵">?</button>`).join('')}</div>`);bindBack();let open=0;
+ app.querySelectorAll('.cloud').forEach(b=>b.onclick=()=>{b.classList.add('gone');sfx('pop');open++});
+ const clear=()=>app.querySelectorAll('.cloud:not(.gone)').forEach((b,k)=>setTimeout(()=>{b.classList.add('gone');sfx('pop')},k*60));
+ await zhStep(c,clear);clear();enStep(c,res,clear,()=>open<=3)})}
+
+function sentItem(c,i,n){return new Promise(res=>{sfx('in');
+ app.innerHTML=`<div class="play"><div class="prompt">這句英文是什麼意思？</div><div class="stage u${c.u}" id="stg" style="width:min(70vw,38vh,340px)">${c.pair?`<div class="pic two"><span class="flip">${c.p}</span><span>${c.p}</span></div>`:`<div class="pic">${c.p}</div>`}</div>
+ <div class="word" style="font-size:clamp(30px,8vw,52px)">${esc(c.e)}</div><div class="word hide" id="zw" style="font-size:clamp(26px,6vw,40px);color:var(--teal)">${esc(c.zh)}</div>
+ <div class="ctrl" style="grid-template-columns:1fr 1fr"><button class="big sky" id="ag">🔊 再聽一次</button><button class="big ghost" id="mz">💡 中文意思</button></div>
+ <button class="big" id="ok" style="max-width:560px">⭐ 說對了！</button>${dots(i,n)}</div>${backBtn()}`;
+ bindBack();let helped=false;
+ $('#ag').onclick=()=>say(c.e,'en');
+ $('#mz').onclick=()=>{helped=true;$('#zw').classList.remove('hide');say(c.zh,'zh',{force:1})};
+ $('#ok').onclick=async()=>{$('#ok').disabled=true;$('#zw').classList.remove('hide');miss[c.e]=Math.max(0,(miss[c.e]||0)+(helped?1:-1));store.set('miss',miss);await award($('#stg'));await say(c.e,'en');await say(CHEER[Math.random()*CHEER.length|0],'en',{queue:1});await wait(400);res()};
+ setTimeout(()=>say(c.e,'en').then(()=>say('這句是什麼意思？','zh',{queue:1})),400)})}
+
+function countItem([k,e],i,n){return new Promise(res=>{sfx('in');
+ app.innerHTML=`<div class="play"><div class="prompt">How many? 有幾個？</div><div class="stage u2" id="stg"><div class="grid">${Array.from({length:k},()=>`<span>${e}</span>`).join('')}</div></div><div class="word hide" id="wd">${NUM[k]}</div><div class="ctrl"><button class="big sky" id="hp">🔢 一起數</button><button class="big" id="ok">⭐ 答對了！</button></div>${dots(i,n)}</div>${backBtn()}`;
+ bindBack();let helped=false,busy=false;
+ const countUp=async()=>{if(busy)return;busy=true;const sp=[...app.querySelectorAll('.grid span')];for(let j=0;j<sp.length;j++){sp[j].classList.add('hit');sfx('tick');await say(NUM[j+1],'en',{rate:.9});}$('#wd').classList.remove('hide');busy=false};
+ $('#hp').onclick=()=>{helped=true;countUp()};
+ $('#ok').onclick=async()=>{$('#ok').disabled=true;$('#wd').classList.remove('hide');await award($('#stg'));await say(NUM[k]+'!','en');await say(CHEER[Math.random()*CHEER.length|0],'en',{queue:1});await wait(400);res()};
+ setTimeout(()=>say('How many?','en'),350)})}
+
+function moveItem([cmd,e],i,n){return new Promise(res=>{sfx('in');
+ app.innerHTML=`<div class="play"><div class="prompt">聽英文，做動作！</div><div class="stage u3" id="stg"><div class="pic bob">${e}</div></div><div class="word" id="wd">${esc(cmd)}</div><div class="ctrl"><button class="big sky" id="hp">🔊 再說一次</button><button class="big alt" id="ok">⭐ 做到了！</button></div>${dots(i,n)}</div>${backBtn()}`;
+ bindBack();$('#hp').onclick=()=>say(cmd,'en');
+ $('#ok').onclick=async()=>{$('#ok').disabled=true;await award($('#stg'));await say(CHEER[Math.random()*CHEER.length|0],'en');await wait(300);res()};
+ setTimeout(()=>say(cmd,'en'),450)})}
+
+function roundDone(){sfx('fan');confetti(40);const s=ses?ses.stars:0;
+ app.innerHTML=`<div class="play" style="margin-top:5vh"><div class="em bob" style="font-size:110px">🏆</div><h1 style="text-align:center">這關完成了！</h1><p class="sub" style="font-size:22px">今天已經拿到 ⭐ ${s} 顆</p><button class="big" id="nx" style="max-width:420px">下一關 ➜</button></div>${backBtn()}`;
+ bindBack();say('Great job!','en');$('#nx').onclick=()=>{if(!ses)startSession();nextStep()}}
+
+function finale(){seqTok=null;stopSong();sfx('fan');confetti(70);const s=ses?ses.stars:0,got=ses?ses.stk:[];lastDone=today();store.set('lastDone',lastDone);
+ const left=PER-(life%PER),nx=Math.floor(life/PER);ses=null;tick();
+ ovs.innerHTML=`<div class="ov"><div class="box"><div class="em bob">🐰</div><h2>Great job!<br>See you tomorrow!</h2><p style="font-size:20px">今天拿到 ⭐ <b>${s}</b> 顆星星${got.length?'，還有新貼紙 '+got.map(i=>STICKERS[i][0]).join(' '):''}</p>
+ ${nx<STICKERS.length?`<p>明天的神秘貼紙 ❓ 只差 <b>${left}</b> 顆星星！</p><div class="prog"><i style="width:${(PER-left)/PER*100}%"></i></div>`:''}
+ <button class="big alt" id="sg">🎵 唱再見歌</button><button class="big ghost" id="hm">回首頁</button></div></div>`;
+ say('Great job! See you tomorrow!','en').then(()=>say(name+'今天好棒！明天見！','zh',{queue:1}));
+ $('#sg').onclick=()=>{ovs.innerHTML='';songPlay(0,false)};$('#hm').onclick=()=>{ovs.innerHTML='';home()}}
+
+function book(){stopSong();const k=Math.min(STICKERS.length,Math.floor(life/PER));
+ app.innerHTML=`<h1>${esc(name)} 的貼紙簿</h1><p class="sub">一共 ${life} 顆星星，再 ${PER-(life%PER)} 顆換下一張。點貼紙聽英文！</p><div class="prog"><i style="width:${(life%PER)/PER*100}%"></i></div><div class="book">${STICKERS.map(([e,n],i)=>i<k?`<button class="stk" data-n="${n}">${e}<small>${n}</small></button>`:`<div class="stk lock">?</div>`).join('')}</div>${backBtn()}`;
+ bindBack();app.querySelectorAll('.stk[data-n]').forEach(b=>b.onclick=()=>{sfx('pop');say(b.dataset.n,'en')})}
+
+/* ---------- songs ---------- */
+let songTimers=[];
+function stopSong(){readTok=null;songTimers.forEach(clearTimeout);songTimers=[];syn&&syn.cancel();document.querySelectorAll('.sy.on,.ln.cur').forEach(x=>x.classList.remove('on','cur'))}
+function songList(){stopSong();
+ app.innerHTML=`<h1>唸謠</h1><p class="sub">我唸一句，${esc(name)} 跟著唸一句。</p><div class="tiles">${SONGS.map((s,i)=>`<button class="tile" data-i="${i}"><span class="em">${s.e}</span><b>${s.t}</b></button>`).join('')}</div>${backBtn()}`;
+ bindBack();app.querySelectorAll('.tile').forEach(b=>b.onclick=()=>songPlay(+b.dataset.i,false))}
+function songPlay(si,inSes){stopSong();const s=SONGS[si];const L=s.v.flat().map(x=>x.replace(/-/g,''));
+ app.innerHTML=`<div class="play"><div class="em" style="font-size:70px;line-height:1">${s.e}</div><h1 style="text-align:center;margin:0">${s.t}</h1>
+ <button class="big" id="fl" style="max-width:560px">▶ 一句一句跟我唸</button><div class="prompt" id="who" style="color:var(--coral)"></div>
+ <div class="lyr">${L.map((l,i)=>`<div class="ln" data-l="${i}">${esc(l)}</div>`).join('')}</div></div>${backBtn()}`;
+ bindBack();const who=t=>{const w=$('#who');if(w)w.textContent=t};
+ $('#fl').onclick=async()=>{stopSong();const my=Symbol();readTok=my;
+  for(let i=0;i<L.length;i++){if(readTok!==my)return;const el=app.querySelector(`[data-l="${i}"]`);if(!el)return;
+   app.querySelectorAll('.ln.cur').forEach(x=>x.classList.remove('cur'));el.classList.add('cur');el.scrollIntoView({block:'nearest',behavior:'smooth'});
+   who('🎧 聽我唸');await say(L[i],'en',{rate:.75});if(readTok!==my)return;
+   who('🗣️ 換'+name+'唸！');sfx('tick');await wait(1400+L[i].length*90);if(readTok!==my)return}
+  app.querySelectorAll('.ln.cur').forEach(x=>x.classList.remove('cur'));who('🎉 唸完了！好棒！');sfx('star');confetti(40);say('Great job!','en')}}
+let readTok=null;
+
+/* ---------- parent settings ---------- */
+$('#gear').onclick=()=>{ovs.innerHTML=`<div class="ov"><div class="box" style="text-align:left"><h2 style="font-size:30px">家長設定</h2>
+ <label class="field">孩子的名字<input id="nm" value="${esc(name)}" maxlength="10"></label>
+ <div class="field">每次玩幾分鐘<div class="row" style="justify-content:flex-start">${[5,10,15].map(m=>`<button class="chip ${m===mins?'on':''}" data-m="${m}">${m} 分鐘</button>`).join('')}</div></div>
+ <div class="field">中文語音提示<div class="row" style="justify-content:flex-start"><button class="chip ${zhOn?'on':''}" id="zo">開</button><button class="chip ${zhOn?'':'on'}" id="zf">關</button></div></div>
+ <button class="big sky" id="tt" style="font-size:20px">🔊 測試聲音</button>
+ ${ses?`<button class="big ghost" id="end" style="font-size:20px">現在結束今天的遊戲</button>`:''}
+ <p class="note">英文語音用的是這台手機／平板內建的聲音；iPhone、iPad 記得把靜音鍵關掉。進度和貼紙只存在這台裝置的瀏覽器裡。</p>
+ <button class="big" id="cl">好了</button></div></div>`;
+ ovs.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{mins=+b.dataset.m;store.set('mins',mins);if(ses)ses.end=Date.now()+mins*60000-0;ovs.querySelectorAll('[data-m]').forEach(x=>x.classList.toggle('on',x===b));tick()});
+ $('#zo').onclick=()=>{zhOn=true;store.set('zhOn',true);$('#zo').classList.add('on');$('#zf').classList.remove('on')};
+ $('#zf').onclick=()=>{zhOn=false;store.set('zhOn',false);$('#zf').classList.add('on');$('#zo').classList.remove('on')};
+ $('#tt').onclick=()=>{actx();sfx('star');say('Hello! Good morning!','en').then(()=>say('你好','zh',{queue:1}))};
+ if($('#end'))$('#end').onclick=()=>{ovs.innerHTML='';finale()};
+ $('#cl').onclick=()=>{const v=$('#nm').value.trim();if(v){name=v;store.set('name',name)}ovs.innerHTML='';if(!app.querySelector('.play'))home()}};
+
+home();
+}
+</script>
+</body>
+</html>
