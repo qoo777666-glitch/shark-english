@@ -357,9 +357,9 @@ function boost(){
         function(b){var why={They:'很多個人、動物或東西',It:'一個東西或一隻動物',He:'一個男生',She:'一個女生',We:'我和別人'};hint('「'+esc(b.textContent)+'」是用在'+(why[b.textContent]||'')+'喔，再看看圖 👀')});
     }else{
       $('card').innerHTML=head2()+'<div class="ask">一個是 <b>'+esc(x[1])+'</b>，很多個怎麼拼？</div><div style="font-size:54px;text-align:center;margin:8px 0">'+esc(x[0])+'</div><div style="color:var(--soft);text-align:center">很多'+esc(x[3])+'</div>'+
-        '<input id="sp" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="點這裡拼拼看" style="width:100%;min-height:60px;font-size:24px;border-radius:14px;border:3px solid var(--ok);padding:8px 14px;margin-top:10px;background:var(--card);color:var(--ink)">'+
+        '<input id="sp" name="sp-nofill" type="text" inputmode="text" enterkeyhint="done" autocomplete="off" data-lpignore="true" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="點這裡拼拼看" style="width:100%;min-height:60px;font-size:24px;border-radius:14px;border:3px solid var(--ok);padding:8px 14px;margin-top:10px;background:var(--card);color:var(--ink)">'+
         '<button class="mic" id="go">✔️ 拼好了</button><div class="hint" id="hint"></div><div id="stage"></div>';
-      var inp=$('sp'),done1=false;speak(x[1]);
+      var inp=guard($('sp')),done1=false;speak(x[1]);
       function chk(){if(done1)return;var a=inp.value.replace(/[’‘`´]/g,"'").trim().toLowerCase().replace(/\s+/g,'');if(!a){hint('先拼拼看喔 ✏️');return}
         done1=true;inp.disabled=true;$('go').style.display='none';
         mark(it,a===x[2]);
@@ -382,15 +382,31 @@ function quiz(i){
   choices('o4',list,function(first){day[i].ok1=first;if(first){add('d',3);showScore()}shout(first?v[0]+'! +3':v[0]+'!');speak(v[0]);setTimeout(function(){quiz(i+1)},1300)},
     function(b){var c=day[i].c.filter(function(x){return x[1]===b.textContent})[0];var h=$('hint');if(c&&h){h.innerHTML='「'+esc(c[1])+'」是 <b>'+esc(c[0])+'</b>，跟 <b>'+esc(v[0])+'</b> 很像對不對？再聽一次 👂';h.className='hint on';speak(v[0],true)}});
 }
+/* 拼字框：只能一個字母一個字母打。擋掉 iPad 鍵盤上方的「建議字」、自動完成、貼上、拖放 */
+function guard(inp){
+  if(!inp)return inp;var last=inp.value;
+  inp.setAttribute('autocomplete','off');inp.setAttribute('autocorrect','off');inp.setAttribute('autocapitalize','off');inp.setAttribute('spellcheck','false');
+  inp.addEventListener('beforeinput',function(e){
+    var t=e.inputType||'',d=e.data||'';
+    if(t==='insertReplacementText'||t==='insertFromPaste'||t==='insertFromDrop'||t==='insertFromYank'||t==='insertCompositionText'&&d.length>1||(t==='insertText'&&d.length>1)){e.preventDefault()}
+  });
+  inp.addEventListener('paste',function(e){e.preventDefault()});
+  inp.addEventListener('drop',function(e){e.preventDefault()});
+  inp.addEventListener('input',function(){
+    var v=inp.value;
+    if(v.replace(/\s+/g,'').length>last.replace(/\s+/g,'').length+1){inp.value=last;try{inp.setSelectionRange(last.length,last.length)}catch(e){}return}
+    last=v});
+  return inp;
+}
 function spell(i){
   if(i>=5)return review();
   var v=day[i].v,w=v[0],tries=0,copy=false;$('qnum').textContent='單字挑戰② '+(i+1)+' / 5';
   function slots(got){var o='',wn=w.replace(/\s+/g,'');for(var k=0;k<wn.length;k++)o+=(got&&got[k]?got[k]:'_')+' ';return o.trim()}
   $('card').innerHTML='<span class="tag">單字挑戰 第二關・看中文拼英文 '+(i+1)+' / 5</span><div class="ask">「'+esc(v[1])+'」的英文怎麼拼？</div>'+
     '<div class="eng" id="slots" style="font-size:30px;letter-spacing:2px">'+slots()+'</div><div style="color:var(--soft)">一共 '+w.replace(/\s+/g,'').length+' 個字母</div>'+
-    '<input id="sp" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="點這裡，用鍵盤拼出來" style="width:100%;min-height:60px;font-size:24px;border-radius:14px;border:3px solid var(--ok);padding:8px 14px;margin-top:10px;background:var(--card);color:var(--ink)">'+
+    '<input id="sp" name="sp-nofill" type="text" inputmode="text" enterkeyhint="done" autocomplete="off" data-lpignore="true" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="點這裡，用鍵盤拼出來" style="width:100%;min-height:60px;font-size:24px;border-radius:14px;border:3px solid var(--ok);padding:8px 14px;margin-top:10px;background:var(--card);color:var(--ink)">'+
     '<div class="hint" id="hint"></div><button class="mic" id="go">✔️ 拼好了</button><div class="tools" style="margin-top:10px"><button class="tool" id="again">🔊 聽發音</button></div>';
-  var inp=$('sp');$('again').onclick=function(){speak(w,true)};
+  var inp=guard($('sp'));$('again').onclick=function(){speak(w,true)};
   function hint(t){var h=$('hint');h.innerHTML=t;h.className='hint on'}
   function check(){
     var a=inp.value.replace(/[’‘`´]/g,"'").trim().toLowerCase().replace(/\s+/g,'');if(!a){hint('先在框框裡拼拼看喔 ✏️');return}
@@ -436,8 +452,8 @@ function review(){
     bindTools(w);
     function hint(t){var h=$('hint');h.innerHTML=t;h.className='hint on'}
     function typeIt(){
-      $('stage').innerHTML='<input id="sp" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="看著上面，拼一遍 ✏️" style="width:100%;min-height:60px;font-size:24px;border-radius:14px;border:3px solid var(--ok);padding:8px 14px;margin-top:10px;background:var(--card);color:var(--ink)"><button class="mic" id="go">✔️ 拼好了</button>';
-      var inp=$('sp');
+      $('stage').innerHTML='<input id="sp" name="sp-nofill" type="text" inputmode="text" enterkeyhint="done" autocomplete="off" data-lpignore="true" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="看著上面，拼一遍 ✏️" style="width:100%;min-height:60px;font-size:24px;border-radius:14px;border:3px solid var(--ok);padding:8px 14px;margin-top:10px;background:var(--card);color:var(--ink)"><button class="mic" id="go">✔️ 拼好了</button>';
+      var inp=guard($('sp'));
       function chk(){var a=inp.value.replace(/[’‘`´]/g,"'").trim().toLowerCase().replace(/\s+/g,'');
         if(a===w.toLowerCase().replace(/\s+/g,'')){beep(true);hint('🌟 拼得好！'+esc(w.toUpperCase().split('').join('-')));$('go').disabled=true;inp.disabled=true;speak(w);k++;setTimeout(one,1300)}
         else{hint('差一點點，照著上面的字母一個一個打就好 💪');inp.value=''}}
