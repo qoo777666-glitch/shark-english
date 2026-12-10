@@ -415,11 +415,19 @@ function spell(i){
       $('slots').textContent=w.split('').join(' ');inp.disabled=true;$('go').disabled=true;
       hint(copy?'🌟 抄對了！下次自己拼一定沒問題':'🌟 拼對了！'+w.toUpperCase().split('').join('-'));speak(w);
       setTimeout(function(){spell(i+1)},1600);return}
-    tries++;beep(false);
+    tries++;
     var wn=w.replace(/\s+/g,''),got=wn.split('').map(function(ch,k){return a[k]===ch.toLowerCase()?ch:null});
-    if(copy){hint('差一點點！照著上面的字母，一個一個打 💪');return}
-    if(tries===1){$('slots').textContent=slots(got);hint('有些字母對了（在上面）！聽一下發音，再拼一次 💪');speak(w,true);inp.value='';}
-    else{copy=true;$('slots').textContent=w.split('').join(' ');hint('沒關係！答案是 <b>'+esc(w)+'</b>，跟著上面打一次，手就會記住了 ✏️');speak(w+'. '+w.split('').join(', ')+'. '+w,true);inp.value=''}
+    if(copy||tries>=3){
+      /* 拼了 3 次還不對：直接給答案，陪他看一次、聽一次，然後換下一題 */
+      inp.disabled=true;$('go').style.display='none';
+      $('slots').innerHTML='<span style="color:var(--ok)">'+esc(w.split('').join(' '))+'</span>';
+      hint('你很努力了！👍 答案是 <b style="font-size:26px">'+esc(w)+'</b><br>我們一起看一次：'+esc(w.toUpperCase().split('').join('-'))+'，明天再挑戰它！');
+      speak(w+'. '+w.replace(/\s+/g,'').split('').join(', ')+'. '+w,true);
+      var nb=document.createElement('button');nb.className='next on';nb.textContent='下一題 ▶';nb.onclick=function(){spell(i+1)};$('card').appendChild(nb);
+      return}
+    beep(false);
+    if(tries===1){$('slots').textContent=slots(got);hint('有些字母對了（在上面）！聽一下發音，再拼一次 💪');speak(w,true);inp.value=''}
+    else{got[0]=wn[0];$('slots').textContent=slots(got);hint('越來越接近了！第一個字母是 <b>'+esc(wn[0])+'</b>，再慢慢聽一次，最後一次機會 💪');speak(w,true);inp.value=''}
   }
   $('go').onclick=check;inp.onkeydown=function(e){if(e.key==='Enter')check()};
   speak(w);
@@ -453,10 +461,10 @@ function review(){
     function hint(t){var h=$('hint');h.innerHTML=t;h.className='hint on'}
     function typeIt(){
       $('stage').innerHTML='<input id="sp" name="sp-nofill" type="text" inputmode="text" enterkeyhint="done" autocomplete="off" data-lpignore="true" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="看著上面，拼一遍 ✏️" style="width:100%;min-height:60px;font-size:24px;border-radius:14px;border:3px solid var(--ok);padding:8px 14px;margin-top:10px;background:var(--card);color:var(--ink)"><button class="mic" id="go">✔️ 拼好了</button>';
-      var inp=guard($('sp'));
+      var inp=guard($('sp')),miss2=0;
       function chk(){var a=inp.value.replace(/[’‘`´]/g,"'").trim().toLowerCase().replace(/\s+/g,'');
         if(a===w.toLowerCase().replace(/\s+/g,'')){beep(true);hint('🌟 拼得好！'+esc(w.toUpperCase().split('').join('-')));$('go').disabled=true;inp.disabled=true;speak(w);k++;setTimeout(one,1300)}
-        else{hint('差一點點，照著上面的字母一個一個打就好 💪');inp.value=''}}
+        else{miss2=(miss2||0)+1;if(miss2>=3){hint('沒關係，你很努力了！答案是 <b>'+esc(w)+'</b> 👍');$('go').disabled=true;inp.disabled=true;speak(w,true);k++;setTimeout(one,2500)}else{hint('差一點點，照著上面的字母一個一個打就好 💪');inp.value=''}}}
       $('go').onclick=chk;inp.onkeydown=function(e){if(e.key==='Enter')chk()};
     }
     function sayIt(){
