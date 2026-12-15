@@ -237,30 +237,15 @@ function step3(){
   }
   function listen(){
     if(talking||hearing)return;
-    var r,heard='',best=-1,quiet=null;try{r=new Rec()}catch(e){micOff=true;draw();return}
-    r.lang='en-US';r.continuous=false;r.interimResults=true;r.maxAlternatives=3;
-    hearing=true;$('say').textContent='👂 我在聽…';$('say').disabled=true;
-    function fin(){try{r.stop()}catch(x){}setTimeout(function(){r.onend()},1500)}
-    /* iPad 常常只給「念到一半」的結果，所以每次聽到都先記下來，停 1.5 秒沒新聲音就收工 */
-    r.onresult=function(e){
-      var all='';for(var k=0;k<e.results.length;k++)all+=' '+e.results[k][0].transcript;
-      var cands=[all.trim()],last=e.results[e.results.length-1];
-      for(var a=0;a<last.length;a++)cands.push(last[a].transcript);
-      cands.forEach(function(h){h=(h||'').trim();if(!h)return;var m=match(t,h);if(m>best){best=m;heard=h}});
-      clearTimeout(quiet);
-      if(last.isFinal||best>=0.6)fin();else quiet=setTimeout(fin,1500)};
-    r.onerror=function(e){if(e.error==='not-allowed'||e.error==='service-not-allowed'){hearing=false;micOff=true;draw()}};
-    /* 等麥克風完全關掉，才換遊戲說話 */
-    r.onend=function(){if(!hearing)return;hearing=false;clearTimeout(quiet);
+    if(!Rec){micOff=true;draw();return}
+    hearing=true;$('say').textContent='⏳ 麥克風準備中…';$('say').disabled=true;
+    hearOnce(t,function(heard){if(!hearing)return;hearing=false;
+      if(micOff){draw();return}
       if(heard)judge(heard);
-      else{fails++;msg='🎤 沒聽到聲音耶！靠近 iPad、大聲一點，按下按鈕馬上念';draw()}};
-    /* 先把喇叭和遊戲音效停下來，讓麥克風可以好好聽 */
-    try{speechSynthesis.cancel()}catch(e){}try{if(ac&&ac.suspend)ac.suspend()}catch(e){}
-    setTimeout(function(){
-      try{r.start()}catch(e){hearing=false;micOff=true;draw();return}
-      setTimeout(function(){if(hearing){try{r.stop()}catch(x){}setTimeout(function(){r.onend()},800)}},10000);
-    },300);
+      else{fails++;msg='🎤 沒聽到聲音耶！等按鈕變成「🔴 請念！」再念，靠近 iPad 大聲一點';draw()}},
+      function(){var b=$('say');if(b&&hearing)b.textContent='🔴 請念！我在聽…'});
   }
+
   function done(){
     var good=marks.filter(Boolean).length;
     var b=$('ball');b.className='ballx';void b.offsetWidth;b.className='ballx in';
@@ -300,7 +285,7 @@ function todayPhrase(then){
     if(micOff){stg.innerHTML='<button class="mic" id="say">🗣️ 我跟著念好了</button>';$('say').onclick=go;return}
     stg.innerHTML='<button class="mic" id="say" disabled>🔊 先聽我念…</button>';var b0=$('say'),on=false;
     function ready(){if(on||b0!==$('say'))return;on=true;b0.disabled=false;b0.textContent='🎤 換我念一次';
-      b0.onclick=function(){b0.disabled=true;b0.textContent='👂 我在聽…';hearOnce(x[1],function(h){if(h&&match(x[1],h)>=0.6){beep(true);hint('🌟 念得很棒！')}else hint('有念出來就很棒！💪');go()})}}
+      b0.onclick=function(){b0.disabled=true;b0.textContent='⏳ 麥克風準備中…';hearOnce(x[1],function(h){if(h&&match(x[1],h)>=0.6){beep(true);hint('🌟 念得很棒！')}else hint('有念出來就很棒！💪');go()})}}
     speak(x[1],false,function(){setTimeout(ready,250)});setTimeout(ready,4500);
   },function(){hint('再聽一次看看 👂');speak(x[1],true)});
 }
@@ -336,7 +321,7 @@ function boost(){
     if(micOff){st.innerHTML='<button class="mic" id="say">🗣️ 我跟著念好了</button>';$('say').onclick=done;return}
     st.innerHTML='<button class="mic" id="say" disabled>🔊 先聽我念…</button>';var b0=$('say'),on=false;
     function ready(){if(on||b0!==$('say'))return;on=true;b0.disabled=false;b0.textContent='🎤 換我念一次';
-      b0.onclick=function(){b0.disabled=true;b0.textContent='👂 我在聽…';hearOnce(text,function(h){if(h&&match(text,h)>=0.6){beep(true);hint('🌟 念得很棒！')}else hint('有念出來就很棒！💪');b0.textContent='✔️ 好了';done()})}}
+      b0.onclick=function(){b0.disabled=true;b0.textContent='⏳ 麥克風準備中…';hearOnce(text,function(h){if(h&&match(text,h)>=0.6){beep(true);hint('🌟 念得很棒！')}else hint('有念出來就很棒！💪');b0.textContent='✔️ 好了';done()})}}
     speak(text,false,function(){setTimeout(ready,250)});setTimeout(ready,4000);
   }
   function one(){
@@ -433,18 +418,32 @@ function spell(i){
   speak(w);
 }
 /* 最後：今天沒過的字，陪他念一遍、拼一遍，一共 5 遍（不計分，只是陪練） */
-function hearOnce(t,cb){
-  var r,heard='',best=-1,quiet=null,ended=false;try{r=new Rec()}catch(e){cb('');return}
-  r.lang='en-US';r.continuous=false;r.interimResults=true;r.maxAlternatives=3;
-  function stop(){try{r.stop()}catch(x){}setTimeout(end,1500)}
-  function end(){if(ended)return;ended=true;clearTimeout(quiet);cb(heard)}
-  r.onresult=function(e){var all='';for(var k=0;k<e.results.length;k++)all+=' '+e.results[k][0].transcript;
-    var c=[all.trim()],last=e.results[e.results.length-1];for(var a=0;a<last.length;a++)c.push(last[a].transcript);
-    c.forEach(function(h){h=(h||'').trim();if(!h)return;var m=match(t,h);if(m>best){best=m;heard=h}});
-    clearTimeout(quiet);if(last.isFinal||best>=0.6)stop();else quiet=setTimeout(stop,1500)};
-  r.onerror=function(){};r.onend=end;
+/* 聽他念：等遊戲的聲音完全停了才開麥克風；如果麥克風一開就馬上關掉（iPad 常見），自動再開一次；
+   他念完停 2 秒才收工，不會念到一半就被切掉 */
+function hearOnce(t,cb,onReady){
+  var said=false,heard='',best=-1,quiet=null,ended=false,tries=0,t0=0,cap=null,r=null;
+  function finish(){if(ended)return;ended=true;clearTimeout(quiet);clearTimeout(cap);try{r&&r.abort()}catch(x){}cb(heard)}
+  function stopSoon(ms){clearTimeout(quiet);quiet=setTimeout(function(){try{r.stop()}catch(x){}setTimeout(finish,1200)},ms)}
+  function start(){
+    try{r=new Rec()}catch(e){finish();return}
+    r.lang='en-US';r.continuous=true;r.interimResults=true;r.maxAlternatives=3;
+    r.onresult=function(e){var all='';for(var k=0;k<e.results.length;k++)all+=' '+e.results[k][0].transcript;
+      var c=[all.trim()],last=e.results[e.results.length-1];for(var a=0;a<last.length;a++)c.push(last[a].transcript);
+      c.forEach(function(h){h=(h||'').trim();if(!h)return;var m=match(t,h);if(m>best){best=m;heard=h}});
+      stopSoon(best>=0.99?700:2000)};
+    r.onstart=r.onaudiostart=function(){if(!said){said=true;if(onReady)onReady();else{var bs=document.querySelectorAll('button');for(var q=0;q<bs.length;q++)if(bs[q].textContent==='⏳ 麥克風準備中…')bs[q].textContent='🔴 請念！我在聽…'}}};
+    r.onerror=function(e){if(e.error==='not-allowed'||e.error==='service-not-allowed'){micOff=true;finish()}};
+    r.onend=function(){if(ended)return;
+      if(!heard&&Date.now()-t0<1500&&tries<2){tries++;setTimeout(start,400);return}
+      finish()};
+    t0=Date.now();try{r.start()}catch(e){if(tries<2){tries++;setTimeout(start,500)}else finish()}
+  }
   try{speechSynthesis.cancel()}catch(e){}try{if(ac&&ac.suspend)ac.suspend()}catch(e){}
-  setTimeout(function(){try{r.start()}catch(e){end();return}setTimeout(function(){if(!ended)stop()},8000)},300);
+  var w0=Date.now();
+  (function wait(){var busy=false;try{busy=speechSynthesis.speaking||speechSynthesis.pending}catch(e){}
+    if(busy&&Date.now()-w0<3000){setTimeout(wait,150);return}
+    setTimeout(start,700)})();
+  cap=setTimeout(function(){if(!ended){try{r.stop()}catch(x){}setTimeout(finish,1000)}},12000);
 }
 function review(){
   var miss=day.filter(function(q){return!(q.ok1&&q.ok2)});
@@ -471,7 +470,7 @@ function review(){
       if(micOff){$('stage').innerHTML='<button class="mic" id="say">🗣️ 我念好了</button>';$('say').onclick=typeIt;return}
       $('stage').innerHTML='<button class="mic" id="say" disabled>🔊 先聽我念…</button>';
       var on=false,b0=$('say');function ready(){if(on)return;on=true;var b=b0;if(b!==$('say'))return;b.disabled=false;b.textContent='🎤 換我念一次';
-        b.onclick=function(){b.disabled=true;b.textContent='👂 我在聽…';
+        b.onclick=function(){b.disabled=true;b.textContent='⏳ 麥克風準備中…';
           hearOnce(w,function(h){if(h&&match(w,h)>=0.6){beep(true);hint('🌟 念得很好！現在拼一遍')}else hint('很好，有念出來就很棒！現在拼一遍 ✏️');typeIt()})}}
       speak(w,true,function(){setTimeout(ready,250)});setTimeout(ready,3500);
     }
